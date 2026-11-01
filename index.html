@@ -516,6 +516,10 @@
   /* 录音按钮按下时给个视觉反馈 */
   #btnVoice.rec{background:var(--pink);color:#fff;transform:scale(.94);}
   .cbar button{border:3px solid var(--ink);border-radius:14px;background:var(--yellow);font-family:inherit;font-weight:800;font-size:13.5px;padding:0 14px;box-shadow:2px 2px 0 var(--ink);}
+  /* 评论条的取消键（P16）：原来只有「发送」，想放弃只能切屏或点返回，
+     而点返回会连页面一起退出——用户找不到「不评论了」的出口。
+     做成窄条 ✕，不与发送抢视觉权重 */
+  .cbar .cclose{background:var(--card2);padding:0 11px;font-size:14px;}
 
   /* me */
   .mehead{background:linear-gradient(135deg,var(--lime),var(--sky));padding:24px 18px;display:flex;gap:14px;align-items:center;border-bottom:4px solid var(--ink);}
@@ -1032,7 +1036,7 @@
 <script>
 /* 构建号注入到 JS 里：关于页和「检查更新」要读它。
    只写在 HTML 文本里的话，JS 侧读不到，只能显示 dev。 */
-window.__BUILD = '1031.23:23';
+window.__BUILD = '1101.09:44';
 try{
   var t = localStorage.getItem('jw_theme') || 'auto';
   if(t === 'dark' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)){
@@ -1070,7 +1074,7 @@ try{
             <button class="lbtn dim" id="btnLogin" type="button"><span>进入果冻微信</span></button>
             <div class="lhint" id="lHint">第一次来请先切到「注册」<br>注册后建个房间，把 6 位码发给对方就行</div>
           </div>
-          <div class="lfoot">JELLY WECHAT · 构建 1031.23:23</div>
+          <div class="lfoot">JELLY WECHAT · 构建 1101.09:44</div>
         </div>
       </div>
     </section>
@@ -1249,7 +1253,6 @@ try{
         <div class="topcell" id="cellGroups" role="button">
           <div class="chip" style="background:var(--lime)">👥</div>
           <div style="flex:1;font-weight:800;font-size:14.5px;">群聊</div>
-          <span class="cnt" id="groupCnt" style="display:none">0</span>
           <div class="chev">›</div>
         </div>
         <div class="topcell" id="cellTags" role="button">
@@ -1635,7 +1638,7 @@ try{
         <div class="card">
           <div class="cell" id="setAbout"><div class="chip" style="background:var(--yellow)">💡</div><div class="nm">关于果冻微信</div><div class="chev">›</div></div>
         </div>
-        <div class="setfoot" id="setBuild">果冻微信 · 构建 1031.23:23</div>
+        <div class="setfoot" id="setBuild">果冻微信 · 构建 1101.09:44</div>
       </div>
     </section>
 
@@ -1856,7 +1859,7 @@ try{
         </div>
         <div class="card"><div class="cell" id="cellSettings"><div class="chip" style="background:var(--purple)">⚙️</div><div class="nm">设置</div><div class="chev">›</div></div></div>
         <div class="card"><div class="cell" data-logout><div class="chip" style="background:#ff2e88">🚪</div><div class="nm">退出登录</div><div class="chev">›</div></div></div>
-        <div style="text-align:center;font-size:10.5px;font-weight:700;color:var(--dim);padding:16px 0 20px;letter-spacing:.5px;">果冻微信 · 构建 1031.23:23</div>
+        <div style="text-align:center;font-size:10.5px;font-weight:700;color:var(--dim);padding:16px 0 20px;letter-spacing:.5px;">果冻微信 · 构建 1101.09:44</div>
       </div>
     </section>
 
@@ -1901,6 +1904,7 @@ try{
        必须挂在 .app 内部：.app 的高度跟着 --vh（可见视口）缩，
        键盘一弹它就自己浮到键盘上方；放在 body 层用 fixed 会被键盘直接盖住。 -->
   <div class="cbar" id="mCbar">
+    <button id="mCClose" class="cclose" type="button" aria-label="取消评论">✕</button>
     <input id="mCInp" type="text" maxlength="500" placeholder="评论…" autocomplete="off">
     <button id="mCSend" type="button">发送</button>
   </div>
@@ -2137,6 +2141,7 @@ try{
     newMsgCount: 0,       /* P15 翻转历史期间攒下的未读新消息条数（只影响悬浮条，不碰已读位点） */
     trimmedFrom: 0,       /* P15 DOM 裁剪：被裁掉那批里最小的 id，滚回底部时据此从缓存补回 */
     chatsScroll: 0,       /* P15 会话列表浏览位置：进会话/切 tab 再回来不该跳回顶部 */
+    gcFrom: '',           /* P16 建群页的来源屏：chats 表示从微信 tab 的 ＋ 菜单进来，返回该回列表 */
     pending: {},          /* client_msg_id -> { text, cid } 发送中的消息 */
     msgCache: {},         /* 会话id -> { rows, lastId, seen, used } 已确认消息的内存缓存
                              目的：从列表点进会话时立刻用缓存渲染，不必等网络往返 */
@@ -7105,12 +7110,6 @@ function refPayload(text, reply){
     box.innerHTML = '';
     rows = rows || [];
     if(empty) empty.style.display = rows.length ? 'none' : 'flex';
-    /* 通讯录「群聊」上的数字 */
-    var cnt = $('#groupCnt');
-    if(cnt){
-      cnt.textContent = String(rows.length);
-      cnt.style.display = rows.length ? 'flex' : 'none';
-    }
     rows.forEach(function(g){
       var row = el('div', 'row');
       row.dataset.gid = g.gid;
@@ -7816,6 +7815,10 @@ function refPayload(text, reply){
       });
       body.appendChild(it);
     });
+    /* 互动列表的头像走 avaImg() → <img data-k>，靠 fillImgIn 才能拿到 src。
+       这里原来漏了这一步，于是每一行左边都是一个 40×40 的空白框
+       （后端 list_moment_feed 的 actor_avatar 一直有值，是前端没填）。 */
+    fillImgIn(body);
   }
 
   function momentNode(m){
@@ -9833,14 +9836,20 @@ function closeMomentVideo(){
   }
 
   /* ---------------- 建群 / 邀请 ---------------- */
-  function openGroupCreate(mode){
+  function openGroupCreate(mode, from){
     gMode = mode || 'create';
     gSel = {};
+    /* 从微信 tab 的 ＋ 菜单进来时，返回该回会话列表（用户没经过群列表）；
+       从群列表进来沿用原路径。存的是 **tab key**（'chat'），不是屏名（'chats'）——
+       goPage 的 from 最终会交给 setTab，而 TABS 的键是 chat。 */
+    S.gcFrom = from || '';
     var nameInp = $('#iGroupName');
     if(nameInp) nameInp.style.display = (gMode === 'create') ? '' : 'none';
     var ttl = $('.screen[data-screen="groupcreate"] .cttl');
     if(ttl) ttl.textContent = (gMode === 'create') ? '选择联系人' : '邀请好友进群';
-    goScreen('groupcreate');
+    /* goPage 会收 tabbar / 停聊天轮询 / 压一层历史；从群列表进来那一层本来就没 tabbar，
+       用 goScreen 保持原样，免得平白多一层历史。 */
+    if(from) goPage('groupcreate', from); else goScreen('groupcreate');
     renderGcList();
   }
 
@@ -10043,10 +10052,7 @@ function closeMomentVideo(){
             .then(function(){
               S.cur = null;
               setTab('chat');
-              return loadConvs().then(function(){
-                renderConvs();
-                var n = $('#groupCnt'); if(n) n.style.display = 'none';
-              });
+              return loadConvs().then(function(){ renderConvs(); });
             })
             .catch(function(e){ toast(friendly(e && e.message)); });
         } }
@@ -10769,6 +10775,9 @@ function closeMomentVideo(){
   }
 
   function setTab(tab){
+    /* 传错 key（例如写成 'contact' 而 TABS 里是 'contacts'）会让 goScreen(undefined)
+       把所有屏都取消 active，整页变白 —— 什么都不做比白屏好。 */
+    if(!TABS[tab]) return;
     haptic(10); /* FR-1114 tab 切换触感 */
     curTab = tab; returnTo = null; backTo = null;
     $('#tabbar').style.display = 'flex';
@@ -10849,7 +10858,11 @@ function closeMomentVideo(){
       return;
     }
     /* 这两个页面的「返回」是层级返回，不是回 tab：群信息回聊天（要不聊天轮询就断了） */
-    if(S.screen === 'groupcreate'){ goScreen('grouplist'); return; }
+    if(S.screen === 'groupcreate'){
+      /* 从微信 tab 的 ＋ 进来 → 回 chats；从群列表进来 → 回群列表 */
+      if(S.gcFrom === 'chat'){ S.gcFrom = ''; setTab('chat'); return; }
+      goScreen('grouplist'); return;
+    }
     /* 群二维码是从群信息里长出来的一层：回群信息，并顺手把聊天轮询接回来
        （goPage 会 stopChatPoll，不接回来用户在群信息页就收不到新消息） */
     if(S.screen === 'qrcode'){
@@ -11628,7 +11641,9 @@ function closeMomentVideo(){
     loadRequests().then(renderRequests).catch(function(){});
   });
 
-  bind('#cellGroups', 'click', function(){ toast('群聊在下一阶段开放哦'); });
+  /* 通讯录「群聊」入口在 P2-5 那批里已经接到 openGroupList()（见上方绑定块）。
+     这里原来还留着一条「群聊在下一阶段开放哦」的占位 toast，两个监听器都活着，
+     于是点一下先跳进群列表、紧接着又弹一句「还没开放」—— 自相矛盾。已删除。 */
 
   bind('#btnGoAdd', 'click', function(){ goPage('addfriend', 'chat'); });
 
@@ -11911,10 +11926,27 @@ function closeMomentVideo(){
     if(n) openSearchHit(n);
   });
 
-  bind('#cellScan', 'click', function(){
-    goPage('scan', 'discover');
+  /* 扫一扫的打开动作抽成函数：发现页与微信 tab 的 ＋ 菜单都要用，
+     backTo 不同（一个是 discover、一个是 chats），返回键才回得对。 */
+  function openScanner(from){
+    goPage('scan', from || 'discover');
     renderScanHint('正在打开摄像头…');
     startScan();
+  }
+
+  bind('#cellScan', 'click', function(){ openScanner('discover'); });
+
+  /* 微信 tab 右上角 ＋：这个按钮从第一版就在 DOM 里，但从来没绑过监听，
+     点了毫无反应。按微信的语义放三项，且只放项目里真实可用的
+     （收付款、音视频通话这些没做的就不列，避免再出现「点了说没开放」）。 */
+  bind('#btnAddRoom', 'click', function(){
+    /* 第二参统一传 'chat'（tab key）。传 'chats'（屏名）会让 goPage 把它存成 backTo，
+       返回时 setTab('chats') 找不到键，人就卡在二级页出不来。 */
+    openSheet([
+      { label: '发起群聊', fn: function(){ openGroupCreate('create', 'chat'); } },
+      { label: '添加朋友', fn: function(){ goPage('addfriend', 'chat'); } },
+      { label: '扫一扫',   fn: function(){ openScanner('chat'); } }
+    ]);
   });
   bind('#cellScanFile', 'click', function(){
     var f = $('#scanFile'); if(f) f.click();
@@ -12742,6 +12774,9 @@ function closeMomentVideo(){
   bind('#btnMvDone', 'click', function(){ renderMpMeta(); goScreen('momentpost'); });
 
   bind('#mCSend', 'click', sendComment);
+  /* P16：评论条原来只有「发送」，没有放弃的出口 —— 用户点开评论后想取消，
+     只能切屏或点返回，而返回会把整个朋友圈一起退掉。补一个 ✕。 */
+  bind('#mCClose', 'click', closeCommentBar);
 
   bind('#mCInp', 'keydown', function(e){
     if(e.key === 'Enter'){ e.preventDefault(); sendComment(); }
@@ -14083,7 +14118,7 @@ function closeMomentVideo(){
 
   /* ---------------- Service Worker：注册 + 新版本自动接管刷新 ---------------- */
   if('serviceWorker' in navigator){
-    var BUILD='1031.23:23';
+    var BUILD='1101.09:44';
     var hadSW = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', function(){
       if(!hadSW) return;
