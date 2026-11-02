@@ -136,6 +136,10 @@
   .viewer .vdot{position:absolute;bottom:calc(40px + env(safe-area-inset-bottom));left:0;right:0;display:flex;gap:6px;justify-content:center;}
   .viewer .vdot i{width:6px;height:6px;border-radius:50%;background:#fff5;}
   .viewer .vdot i.on{background:var(--card);}
+  /* 下拉关闭时跟手：图不能带补间，叉/页码/圆点淡出，不然拖到一半还杵着三个控件的影子 */
+  .viewer .vclose,.viewer .vdot,.viewer .vcnt{transition:opacity .12s ease-out;}
+  .viewer.dragging img{transition:none;}
+  .viewer.dragging .vclose,.viewer.dragging .vdot,.viewer.dragging .vcnt{opacity:0;}
 
   /* ===== P2：表情面板（FR-308）=====
      从底部展开发，占掉 body 的高度（flex 布局自然收缩消息区），不遮挡输入栏 */
@@ -1036,7 +1040,7 @@
 <script>
 /* 构建号注入到 JS 里：关于页和「检查更新」要读它。
    只写在 HTML 文本里的话，JS 侧读不到，只能显示 dev。 */
-window.__BUILD = '1101.09:44';
+window.__BUILD = '1102.09:26';
 try{
   var t = localStorage.getItem('jw_theme') || 'auto';
   if(t === 'dark' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)){
@@ -1074,7 +1078,7 @@ try{
             <button class="lbtn dim" id="btnLogin" type="button"><span>进入果冻微信</span></button>
             <div class="lhint" id="lHint">第一次来请先切到「注册」<br>注册后建个房间，把 6 位码发给对方就行</div>
           </div>
-          <div class="lfoot">JELLY WECHAT · 构建 1101.09:44</div>
+          <div class="lfoot">JELLY WECHAT · 构建 1102.09:26</div>
         </div>
       </div>
     </section>
@@ -1638,7 +1642,7 @@ try{
         <div class="card">
           <div class="cell" id="setAbout"><div class="chip" style="background:var(--yellow)">💡</div><div class="nm">关于果冻微信</div><div class="chev">›</div></div>
         </div>
-        <div class="setfoot" id="setBuild">果冻微信 · 构建 1101.09:44</div>
+        <div class="setfoot" id="setBuild">果冻微信 · 构建 1102.09:26</div>
       </div>
     </section>
 
@@ -1859,7 +1863,7 @@ try{
         </div>
         <div class="card"><div class="cell" id="cellSettings"><div class="chip" style="background:var(--purple)">⚙️</div><div class="nm">设置</div><div class="chev">›</div></div></div>
         <div class="card"><div class="cell" data-logout><div class="chip" style="background:#ff2e88">🚪</div><div class="nm">退出登录</div><div class="chev">›</div></div></div>
-        <div style="text-align:center;font-size:10.5px;font-weight:700;color:var(--dim);padding:16px 0 20px;letter-spacing:.5px;">果冻微信 · 构建 1101.09:44</div>
+        <div style="text-align:center;font-size:10.5px;font-weight:700;color:var(--dim);padding:16px 0 20px;letter-spacing:.5px;">果冻微信 · 构建 1102.09:26</div>
       </div>
     </section>
 
@@ -6849,9 +6853,16 @@ function refPayload(text, reply){
 
   function closeViewer(){
     var v = $('#viewer');
-    if(v) v.classList.remove('on');
+    /* 三个类都要摘：dragging/closing 是下拉手势的临时态，不摘下次打开会带着半透明背景 */
+    if(v){ v.classList.remove('on', 'dragging', 'closing'); v.style.background = ''; }
     var img = $('#vImg');
-    if(img){ img.src = ''; img.style.transform = ''; }
+    if(img){
+      img.src = '';
+      img.style.transform = '';
+      img.style.transition = '';
+      img.style.opacity = '';
+    }
+    V.zoom = 1;
   }
 
   function viewerStep(d){
@@ -6865,15 +6876,55 @@ function refPayload(text, reply){
     if(!v) return;
     $('#vClose').addEventListener('click', closeViewer);
     v.addEventListener('click', function(e){ if(e.target === v) closeViewer(); });
-    /* 左右滑切换 + 双击缩放 + 双指捏合（P15）。
-       样式里 img 带 transition:transform .18s，捏合过程中必须临时去掉，
+    /* 左右滑切换 + 双击缩放 + 双指捏合（P15）+ 下拉关闭（P17）。
+       样式里 img 带 transition:transform .18s，捏合/下拉过程中必须临时去掉，
        否则手指在动、图在追，手感像拖着一块橡皮。 */
     var sx = 0, sy = 0, moved = false;
     var stage = $('#vStage'), img = $('#vImg');
     var pinchD0 = 0, pinchBase = 1, pinching = false;
+    /* 下拉关闭：竖向下拉过阈值就关。放大态过阈值只退回 1x 不关，
+       否则用户放大看细节时手一划图就没了，比点叉还糟。 */
+    var DRAG_MIN = 10, DRAG_CLOSE = 110;
+    var dragging = false, axis = '', samples = [];
     function dist2(t){
       var dx = t[0].clientX - t[1].clientX, dy = t[0].clientY - t[1].clientY;
       return Math.sqrt(dx * dx + dy * dy) || 1;
+    }
+    /* 速度取最近 100ms 的样本算，不是「上一帧到现在」：手指停住前那一下的瞬时值会
+       被除成很大，用户明明松手不拖了还是被判成甩。样本跨度不足 16ms 时直接返回 0 ——
+       两个 touchmove 可能只差 0~1ms，除出来是几万 px/s 的假值，会把慢拖全判成甩。 */
+    function pushSample(y){
+      var now = Date.now();
+      samples.push({ t: now, y: y });
+      while(samples.length > 2 && now - samples[0].t > 100) samples.shift();
+    }
+    function velocity(){
+      if(samples.length < 2) return 0;
+      var a = samples[0], b = samples[samples.length - 1];
+      var dt = b.t - a.t;
+      if(dt < 16) return 0;
+      return (b.y - a.y) / dt;
+    }
+    /* 拖拽中：图片跟手下移、背景按进度变透明，松手才有「拉走了」的反馈 */
+    function paintDrag(dy){
+      var p = Math.min(Math.abs(dy) / 320, 1);
+      img.style.transform = 'translate3d(0,' + dy + 'px,0) scale(' + V.zoom + ')';
+      v.style.background = 'rgba(0,0,0,' + (1 - p * 0.82).toFixed(3) + ')';
+    }
+    function resetDrag(){
+      img.style.transition = 'transform .18s ease-out';
+      img.style.transform = V.zoom > 1 ? 'scale(' + V.zoom + ')' : '';
+      v.style.background = '';
+    }
+    /* 过阈值放行：向下飞出 + 淡出，动画走完再真正隐藏，不然刚松手是「啪」一声消失 */
+    function flyOut(dy){
+      var to = Math.max(dy, 140) + 90;
+      v.classList.add('closing');
+      img.style.transition = 'transform .18s ease-out, opacity .18s ease-out';
+      img.style.transform = 'translate3d(0,' + to + 'px,0) scale(.92)';
+      img.style.opacity = '0';
+      v.style.background = 'rgba(0,0,0,0)';
+      setTimeout(closeViewer, 180);
     }
     stage.addEventListener('touchstart', function(e){
       if(e.touches.length === 2){
@@ -6883,6 +6934,8 @@ function refPayload(text, reply){
         return;
       }
       sx = e.touches[0].clientX; sy = e.touches[0].clientY; moved = false;
+      axis = ''; dragging = false;
+      samples.length = 0; pushSample(sy);
     }, { passive: true });
     stage.addEventListener('touchmove', function(e){
       if(e.touches.length === 2 && pinching){
@@ -6891,7 +6944,25 @@ function refPayload(text, reply){
         img.style.transform = 'scale(' + V.zoom + ')';
         return;
       }
-      if(Math.abs(e.touches[0].clientX - sx) > 12) moved = true;
+      var t = e.touches[0];
+      /* 首次超过阈值时把方向锁死：锁成 y 就只认下拉，锁成 x 就只认切图，
+         中途来回摆不会两边都触发（原来的判定是任何一帧都独立算，横竖混着滑会乱） */
+      if(!axis){
+        var adx = Math.abs(t.clientX - sx), ady = Math.abs(t.clientY - sy);
+        if(adx > DRAG_MIN || ady > DRAG_MIN) axis = ady > adx ? 'y' : 'x';
+      }
+      if(axis === 'y' && t.clientY > sy){
+        if(!dragging){
+          dragging = true;
+          v.classList.add('dragging');
+          img.style.transition = 'none';
+        }
+        moved = true;
+        pushSample(t.clientY);
+        paintDrag(t.clientY - sy);
+        return;
+      }
+      if(Math.abs(t.clientX - sx) > 12) moved = true;
     }, { passive: true });
     stage.addEventListener('touchend', function(e){
       if(pinching){
@@ -6899,6 +6970,22 @@ function refPayload(text, reply){
         /* 松到接近 1 就彻底复位，别留个 1.02 的怪状态让下一次双击算错档 */
         if(V.zoom <= 1.05){ V.zoom = 1; img.style.transform = ''; }
         if(!e.touches.length) pinching = false;
+        return;
+      }
+      if(dragging){
+        dragging = false;
+        v.classList.remove('dragging');
+        var d = e.changedTouches[0].clientY - sy;
+        /* 距离够，或者甩得快且已经拉出一点（短促一划也算关，不用拖满屏） */
+        var far = d > DRAG_CLOSE || (d > 45 && velocity() > 0.5);
+        if(V.zoom > 1){
+          if(far) V.zoom = 1;
+          resetDrag();
+        }else if(far){
+          flyOut(d);
+        }else{
+          resetDrag();
+        }
         return;
       }
       var dx = (e.changedTouches[0].clientX - sx);
@@ -14118,7 +14205,7 @@ function closeMomentVideo(){
 
   /* ---------------- Service Worker：注册 + 新版本自动接管刷新 ---------------- */
   if('serviceWorker' in navigator){
-    var BUILD='1101.09:44';
+    var BUILD='1102.09:26';
     var hadSW = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', function(){
       if(!hadSW) return;
