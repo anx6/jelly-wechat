@@ -1,5 +1,5 @@
-const CACHE='jelly-wechat-v63';
-const ASSETS=["./", "./index.html", "./manifest.webmanifest", "./icons/icon.svg", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-512-maskable.png", "./icons/apple-touch-icon.png", "./fonts/baloo2-ui.woff2", "./fonts/zcool-kuaile-ui.woff2", "./chunks/moments.js"];
+const CACHE='jelly-wechat-v64';
+const ASSETS=["./", "./index.html", "./manifest.webmanifest", "./icons/icon.svg", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-512-maskable.png", "./icons/apple-touch-icon.png", "./fonts/baloo2-ui.woff2", "./fonts/zcool-kuaile-ui.woff2", "./chunks/game.js", "./chunks/gameddz.js", "./chunks/gamemahjong.js", "./chunks/moments.js"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.all(ASSETS.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 const isDoc=r=>r.mode==='navigate'||(r.headers.get('accept')||'').indexOf('text/html')>-1;
