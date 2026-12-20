@@ -1040,12 +1040,23 @@
   .vidplayer video{width:100%;max-height:100%;}
   .vidplayer .vx{position:absolute;top:calc(env(safe-area-inset-top, 0px) + 14px);right:16px;
                  font-size:22px;color:#fff;cursor:pointer;padding:6px;}
+  /* 匿名模式（P17）：紫色提示条 + tabbar/顶部换色 + 我页徽标 */
+  .anonstrip{display:flex;align-items:center;justify-content:center;gap:6px;flex-shrink:0;
+             background:linear-gradient(90deg,#7c3aed,#a855f7);color:#fff;
+             font-size:11.5px;font-weight:800;letter-spacing:.3px;padding:5px 10px;cursor:pointer;}
+  body.anon-mode .tabbar{background:#f1e8ff;}
+  body.anon-mode .tab.on .lb{color:#7c3aed;}
+  body.anon-mode [data-screen="chats"] .head,
+  body.anon-mode [data-screen="chatdetail"] .head{background:linear-gradient(180deg,#efe3ff,var(--card));}
+  .abadge{min-width:18px;height:18px;border-radius:999px;background:#7c3aed;color:#fff;
+          font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;
+          padding:0 5px;flex-shrink:0;}
 </style>
 <!-- 主题和字号要在首帧之前定下来，否则深色用户会先看到一屏亮白、大字号用户会先看到一屏小字（FOUC） -->
 <script>
 /* 构建号注入到 JS 里：关于页和「检查更新」要读它。
    只写在 HTML 文本里的话，JS 侧读不到，只能显示 dev。 */
-window.__BUILD = '1220.14:14';
+window.__BUILD = '1220.21:32';
 try{
   var t = localStorage.getItem('jw_theme') || 'auto';
   if(t === 'dark' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)){
@@ -1083,7 +1094,7 @@ try{
             <button class="lbtn dim" id="btnLogin" type="button"><span>进入果冻微信</span></button>
             <div class="lhint" id="lHint">第一次来请先切到「注册」<br>注册后建个房间，把 6 位码发给对方就行</div>
           </div>
-          <div class="lfoot">JELLY WECHAT · 构建 1220.14:14</div>
+          <div class="lfoot">JELLY WECHAT · 构建 1220.21:32</div>
         </div>
       </div>
     </section>
@@ -1129,6 +1140,8 @@ try{
         <div class="acts"><div class="ico-btn" id="btnAddRoom">➕</div></div>
       </div>
       <div class="body">
+        <!-- 匿名模式提示条（P17）：只在匿名模式显示，点一下返回实名 -->
+        <div class="anonstrip" id="anonStrip" style="display:none" role="button" aria-label="退出匿名模式">🔒 匿名模式中 · 点此返回实名</div>
         <!-- FR-1112 下拉刷新指示条：高度由手势驱动，0 收起 -->
         <div class="pullhint" id="pullHint"><span class="phIco">↻</span><span class="phTx">下拉刷新</span></div>
         <div class="search" id="convSearchWrap">
@@ -1165,6 +1178,8 @@ try{
       </div>
       <!-- FR-316 对方正在输入（P4）：浮在头部正下方，不挤压消息区 -->
       <div class="typing" id="typingTip" style="display:none">对方正在输入…</div>
+      <!-- 匿名会话提示条（P17）：只在匿名会话里显示 -->
+      <div class="anonstrip" id="chatAnonStrip" style="display:none">🔒 匿名会话 · 可各自选择匿名或实名</div>
       <!-- FR-903/318 会话内消息搜索：激活后浮在聊天头部下方，不随消息滚动 -->
       <div class="convsearch" id="convSearchBar" style="display:none">
         <input id="iConvMsgSearch" placeholder="搜索聊天记录" autocomplete="off">
@@ -1647,7 +1662,7 @@ try{
         <div class="card">
           <div class="cell" id="setAbout"><div class="chip" style="background:var(--yellow)">💡</div><div class="nm">关于果冻微信</div><div class="chev">›</div></div>
         </div>
-        <div class="setfoot" id="setBuild">果冻微信 · 构建 1220.14:14</div>
+        <div class="setfoot" id="setBuild">果冻微信 · 构建 1220.21:32</div>
       </div>
     </section>
 
@@ -1857,6 +1872,7 @@ try{
         </div>
         <div class="card">
           <div class="cell" id="cellMyJelly"><div class="chip" style="background:var(--sky)">🆔</div><div class="nm">我的果冻号</div><div class="jval" id="meJellyVal">-</div><div class="chev">›</div></div>
+          <div class="cell" id="cellAnonMode"><div class="chip" style="background:var(--purple)">🕶</div><div class="nm">匿名模式</div><span class="abadge" id="anonUnread" style="display:none">0</span><div class="mv" id="anonModeVal">未开启</div><div class="chev">›</div></div>
           <div class="cell" id="cellMyQr"><div class="chip" style="background:var(--purple)">📇</div><div class="nm">我的二维码</div><div class="mv">扫码加我</div><div class="chev">›</div></div>
           <div class="cell" id="cellService"><div class="chip" style="background:var(--lime)">💳</div><div class="nm">服务</div><div class="mv">演示</div><div class="chev">›</div></div>
           <div class="cell" id="cellAddFriendM"><div class="chip" style="background:var(--pink)">👋</div><div class="nm">添加朋友</div><div class="chev">›</div></div>
@@ -1868,7 +1884,7 @@ try{
         </div>
         <div class="card"><div class="cell" id="cellSettings"><div class="chip" style="background:var(--purple)">⚙️</div><div class="nm">设置</div><div class="chev">›</div></div></div>
         <div class="card"><div class="cell" data-logout><div class="chip" style="background:#ff2e88">🚪</div><div class="nm">退出登录</div><div class="chev">›</div></div></div>
-        <div style="text-align:center;font-size:10.5px;font-weight:700;color:var(--dim);padding:16px 0 20px;letter-spacing:.5px;">果冻微信 · 构建 1220.14:14</div>
+        <div style="text-align:center;font-size:10.5px;font-weight:700;color:var(--dim);padding:16px 0 20px;letter-spacing:.5px;">果冻微信 · 构建 1220.21:32</div>
       </div>
     </section>
 
@@ -2020,7 +2036,9 @@ try{
     noJelly:  false,      /* profiles 没有 jelly_id 列 */
     noFindV2: false,      /* 没有 find_user_v2 / send_friend_request_v2 */
     noOutReq: false,      /* 没有 outgoing_requests（P3b 未执行） */
-    convs:   [],          /* list_conversations 结果 */
+    convs:   [],          /* list_conversations 结果（实名 + 匿名都在里面，各自带 scope） */
+    mode:    'real',      /* 匿名模式：'real' | 'anon'，只决定看哪本账（持久化 jw_mode） */
+    myAnon:  null,        /* 我的匿名马甲 {id, anon_name, anon_avatar}，进匿名模式时取一次 */
     friends: [],          /* list_friends 结果 */
     reqs:    [],          /* incoming_requests 结果（别人申请加我） */
     outReqs: [],          /* outgoing_requests 结果（我发出的，含状态） */
@@ -2289,6 +2307,26 @@ try{
       ks.forEach(function(k){ localStorage.removeItem(k); });
     }catch(e){}
   }
+
+  /* ---------------- 匿名模式（P17 / I1） ----------------
+     模式只是「看哪本账」+「新建时默认用哪个 scope」，不是权限：
+       · 实名清单 = scope 'real' 的会话；匿名清单 = scope 'anon' 的会话，互不混排
+       · 全局状态记在 localStorage 的 jw_mode，换设备各自独立（和微信多端登录无关） */
+  function loadMode(){
+    try{ S.mode = (localStorage.getItem('jw_mode') === 'anon') ? 'anon' : 'real'; }
+    catch(e){ S.mode = 'real'; }
+    return S.mode;
+  }
+  function saveMode(){
+    try{ localStorage.setItem('jw_mode', S.mode === 'anon' ? 'anon' : 'real'); }catch(e){}
+  }
+  function anonModeOn(){ return S.mode === 'anon'; }
+  /* 这条会话在当前模式下是否可见。旧快照没有 scope 字段，一律按实名处理 */
+  function convVisible(c){
+    var a = !!(c && c.scope === 'anon');
+    return anonModeOn() ? a : !a;
+  }
+  function isAnonConv(c){ return !!(c && c.scope === 'anon'); }
 
   /* ---------------- 按需加载（C 档：核心内联 + 非核心模块拆包） ----------------
      主脚本是经典脚本，src 里所有函数都是全局声明；懒加载 chunk 用 <script> 动态
@@ -2982,6 +3020,8 @@ try{
   function applyPeerRemarks(){
     (S.convs || []).forEach(function(c){
       if(c.ctype === 'group' || !c.peer_id) return;
+      /* 匿名会话绝不套好友备注名 —— 套上就等于把马甲直接换成对方真名（P17） */
+      if(c.scope === 'anon') return;
       if(c.peer_raw_nick == null) c.peer_raw_nick = c.peer_nick;
       c.peer_nick = c.peer_raw_nick;
       var fs = S.friends || [];
@@ -3028,7 +3068,12 @@ try{
           last_nick: c.last_sender_nick || '', gavatar: c.conv_avatar || '👥',
           mention: Number(c.mention_unread || 0),
           /* 「只看 @我」（FR-411）：只在 mute 时有意义，未升级时恒为 false */
-          onlyMention: !!c.only_mention
+          onlyMention: !!c.only_mention,
+          /* P17 匿名：会话属于哪本账（real/anon）、我在此会话的身份（null=还没选）、
+             单聊对方在此会话里的身份（anon 会话才有意义）。旧版服务端没有这三列 → 按实名处理 */
+          scope: (c.scope === 'anon') ? 'anon' : 'real',
+          my_identity: c.my_identity || null,
+          peer_identity: c.peer_identity || null
         };
       });
       /* 本地删除的会话：只要还没有比删除时刻更新的消息就继续隐藏；
@@ -3109,10 +3154,21 @@ try{
        那会把聊天功能一起拖挂，所以探测失败后永久降级为不查该列。 */
     var selBase = 'id,sender_id,content,created_at,msg_type,client_msg_id,deleted_at';
     var sel = S.noMentions ? selBase : (selBase + ',mentions');
-    var q = initial
-      ? '/rest/v1/messages?select=' + sel + '&conversation_id=eq.' + S.cur.id + '&order=id.desc&limit=80'
-      : '/rest/v1/messages?select=' + sel + '&conversation_id=eq.' + S.cur.id + '&id=gt.' + S.lastId + '&order=id.asc&limit=100';
-    return api(q).then(function(rows){
+    var isAnon = !!(S.cur && S.cur.scope === 'anon');
+    /* 匿名会话：messages 表对客户端 RLS 禁读（P17），必须走脱敏 RPC（sender_id 已换成马甲 id） */
+    var req;
+    if(isAnon){
+      var ab = initial
+        ? { p_conv: S.cur.id, p_limit: 80 }
+        : { p_conv: S.cur.id, p_after: S.lastId, p_limit: 100 };
+      req = api('/rest/v1/rpc/anon_list_messages', { method: 'POST', body: ab });
+    }else{
+      var q = initial
+        ? '/rest/v1/messages?select=' + sel + '&conversation_id=eq.' + S.cur.id + '&order=id.desc&limit=80'
+        : '/rest/v1/messages?select=' + sel + '&conversation_id=eq.' + S.cur.id + '&id=gt.' + S.lastId + '&order=id.asc&limit=100';
+      req = api(q);
+    }
+    return req.then(function(rows){
       rows = rows || [];
       /* P3-11 聊天记录迁移：本机存档里比服务器已知历史更早的消息，
          渲染时接在最前面（archHead）。声明在 if 外面，initial 块内外都要用。 */
@@ -3120,7 +3176,7 @@ try{
       /* FR-806：直聊里被我拉黑的人的新消息不显示（拉黑之前的历史保留）。
          必须在这里过滤而不是渲染时过滤 —— 下面还要写进会话缓存和 S.lastId，
          在渲染层挡的话这些消息仍会被缓存，下次进会话又从缓存里冒出来。 */
-      if(S.blockedList && S.blockedList.length && S.cur && S.cur.ctype !== 'group'){
+      if(S.blockedList && S.blockedList.length && S.cur && S.cur.ctype !== 'group' && !isAnon){
         rows = dropBlockedMsgs(rows, blockMap(S.blockedList), true);
       }
       var keptMap = {}, keptTail = [];
@@ -3229,15 +3285,24 @@ try{
     if(!before) return Promise.resolve([]);
     var selBase = 'id,sender_id,content,created_at,msg_type,client_msg_id,deleted_at';
     var sel = S.noMentions ? selBase : (selBase + ',mentions');
-    var q = '/rest/v1/messages?select=' + sel
-      + '&conversation_id=eq.' + S.cur.id
-      + '&id=lt.' + before
-      + '&order=id.desc&limit=' + (limit || 50);
-    return api(q).then(function(rows){
+    var isAnon = !!(S.cur && S.cur.scope === 'anon');
+    var req;
+    if(isAnon){
+      req = api('/rest/v1/rpc/anon_list_messages', { method: 'POST', body: {
+        p_conv: S.cur.id, p_before: before, p_limit: (limit || 50)
+      } });
+    }else{
+      var q = '/rest/v1/messages?select=' + sel
+        + '&conversation_id=eq.' + S.cur.id
+        + '&id=lt.' + before
+        + '&order=id.desc&limit=' + (limit || 50);
+      req = api(q);
+    }
+    return req.then(function(rows){
       rows = rows || [];
       /* FR-806：拉黑期间对方发的历史消息也要挡，否则往上翻就翻出来了。
          第三参 isDirect 只在单聊为真 —— 群聊走成员维度，不按 block 过滤发送者。 */
-      if(S.blockedList && S.blockedList.length && S.cur && S.cur.ctype !== 'group'){
+      if(S.blockedList && S.blockedList.length && S.cur && S.cur.ctype !== 'group' && !isAnon){
         rows = dropBlockedMsgs(rows, blockMap(S.blockedList), true);
       }
       rows.reverse();            /* 拉回来是 id 倒序，翻成升序 */
@@ -3258,6 +3323,19 @@ try{
 
   /* ---------------- 发送（幂等 + 超时 + 重发）---------------- */
   function postMessage(cid, text, clientId, type, mentions){
+    /* 匿名会话（P17）：走 anon_send_message，返回行里的 sender_id 也是脱敏后的；
+       匿名会话只支持文字/表情（msg_type 恒为 text），@ 提及不生效 */
+    var ac = convById(cid);
+    if((ac && ac.scope === 'anon') || (S.cur && S.cur.id === cid && S.cur.scope === 'anon')){
+      return api('/rest/v1/rpc/anon_send_message', {
+        method: 'POST', timeout: 15000,
+        body: { p_conv: cid, p_content: text, p_client_id: clientId, p_type: 'text' }
+      }).then(function(res){
+        var row = (res && res[0]) || null;
+        if(!row) throw new Error('发送失败，请重试');
+        return row;
+      });
+    }
     var body = { p_conv: cid, p_content: text, p_client_id: clientId, p_type: type || 'text' };
     /* 只有真的 @ 到人才带这个参数，普通文本消息保持原样 */
     if(mentions && mentions.length) body.p_mentions = mentions;
@@ -3532,6 +3610,8 @@ try{
      手机时钟偏快会让后续增量永远漏行，偏慢只是重复拉几行（幂等写入，无害）。 */
   function fetchReacts(cid, since){
     if(!cid || S.noReact) return Promise.resolve(0);
+    /* 匿名会话没有表情回应（也不展示）—— 直接跳过，避免无谓请求 */
+    if((S.cur && S.cur.id === cid && S.cur.scope === 'anon') || isAnonConv(convById(cid))) return Promise.resolve(0);
     var body = { p_conv: cid };
     if(since) body.p_since = since;
     return api('/rest/v1/rpc/list_message_reacts', { method: 'POST', body: body })
@@ -3558,6 +3638,8 @@ try{
      p_peer 只在单聊置 true —— 群里的「已读」是逐人水位，UI 也不展示群输入中。 */
   function fetchSideState(cid, withPeer){
     if(!cid || S.noSideState) return Promise.resolve(null);
+    /* 匿名会话不取对方已读/输入中（数据层也已不提供）：匿名里少一点被观察 */
+    if((S.cur && S.cur.id === cid && S.cur.scope === 'anon') || isAnonConv(convById(cid))) return Promise.resolve(null);
     var body = { p_conv: cid, p_peer: !!withPeer };
     if(S.reactAt[cid]) body.p_react_since = S.reactAt[cid];
     return api('/rest/v1/rpc/chat_side_state', { method: 'POST', body: body })
@@ -3670,7 +3752,12 @@ try{
 
   function syncRecalled(cid){
     if(!cid) return Promise.resolve();
-    return api('/rest/v1/messages?select=id,deleted_at&conversation_id=eq.' + cid + '&deleted_at=not.is.null')
+    var ac = convById(cid);
+    var isAnon = !!(ac && ac.scope === 'anon') || !!(S.cur && S.cur.id === cid && S.cur.scope === 'anon');
+    var req = isAnon
+      ? api('/rest/v1/rpc/anon_recalled', { method: 'POST', body: { p_conv: cid } })
+      : api('/rest/v1/messages?select=id,deleted_at&conversation_id=eq.' + cid + '&deleted_at=not.is.null');
+    return req
       .then(function(rows){
         (rows || []).forEach(function(r){
           var c = S.msgCache[cid];
@@ -4072,6 +4159,32 @@ try{
 
   /* 取对方最新资料（FR-505）：region / signature / remark / jelly_id。
      没跑迁移时 404，调用方回落到列表里已有的字段即可。 */
+  /* ---------------- 匿名模式（P17 / I1） ---------------- */
+
+  /* 取回「我的匿名马甲」（没有就建一个）—— 全局固定：一个账号一条，跨匿名会话一致 */
+  function anonEnsurePersona(){
+    return api('/rest/v1/rpc/anon_ensure_persona', { method: 'POST', body: {} })
+      .then(function(rows){
+        var r = (rows && rows[0]) || null;
+        if(r) S.myAnon = r;
+        return r;
+      });
+  }
+
+  /* 在匿名会话里选一次身份（real / anon）。落定后对方才看得到真名或马甲 */
+  function anonSetIdentity(cid, identity){
+    return api('/rest/v1/rpc/anon_set_identity', { method: 'POST', body: {
+      p_conv: cid, p_identity: identity
+    } });
+  }
+
+  /* 单聊会话：p_scope 决定找/建的是实名会话还是匿名会话（两本账各一份） */
+  function getOrCreateDirect(uid, scope){
+    var body = { p_other: uid };
+    if(scope === 'anon') body.p_scope = 'anon';
+    return api('/rest/v1/rpc/get_or_create_direct', { method: 'POST', body: body });
+  }
+
   function getProfile(uid){
     return api('/rest/v1/rpc/get_profile', { method: 'POST', body: { p_uid: uid } })
       .then(function(rows){ return (rows && rows[0]) || null; })
@@ -4090,6 +4203,7 @@ try{
   /* 拉单聊对方的已读位点与输入状态。typing_at 没迁移时 400 →
      自动退化为只取 last_read_at 再试一次；再失败抛给调用方锁开关。 */
   function fetchPeerChatState(cid){
+    if((S.cur && S.cur.id === cid && S.cur.scope === 'anon') || isAnonConv(convById(cid))) return Promise.resolve(null);
     var base = '/rest/v1/conversation_members?conversation_id=eq.' + cid +
                '&user_id=neq.' + S.me.id + '&select=user_id,last_read_at,typing_at';
     return api(base).catch(function(e){
@@ -4104,6 +4218,7 @@ try{
   /* 输入心跳（FR-316）：typing 时每 3s 把 typing_at 刷成 now，停了就不刷（靠 6s 新鲜度自然过期）。
      on=false 主动清（发送/失焦时）。列不存在 400 时抛错，调用方锁 S.noTyping。 */
   function setTyping(cid, on){
+    if((S.cur && S.cur.id === cid && S.cur.scope === 'anon') || isAnonConv(convById(cid))) return Promise.resolve();
     return api('/rest/v1/conversation_members?conversation_id=eq.' + cid + '&user_id=eq.' + S.me.id, {
       method: 'PATCH',
       body: { typing_at: on ? new Date().toISOString() : null }
@@ -4820,7 +4935,9 @@ try{
   /* 未读总数：会话列表 Tab 红点、「我」页统计条共用同一份算法，
      别在两处各写一遍 forEach（以前就是两处，改口径要改两个地方） */
   function unreadTotal(list){
-    list = list || S.convs;
+    /* 不传 list 时只数「当前模式下可见的会话」：实名/匿名两本账的未读互不串（P17）。
+       显式传 list 的调用方（按当前清单自己筛过的）保持原口径 */
+    list = list || (S.convs || []).filter(convVisible);
     var n = 0;
     for(var i=0;i<list.length;i++) n += (list[i].unread || 0);
     return n;
@@ -6112,10 +6229,12 @@ function refPayload(text, reply){
     /* FR-901 会话列表搜索：纯前端按昵称/预览/对方昵称过滤，不碰服务端。
        kw 为空时整列原样渲染；非空时只显示命中的会话，未命中的行从 DOM 摘掉。 */
     var kw = String(S.convSearch || '').trim().toLowerCase();
-    var list = S.convs;
+    /* P17 匿名：当前模式只看自己那本账（实名/匿名互不混排） */
+    var all = (S.convs || []).filter(convVisible);
+    var list = all;
     var shownCids = {};
     if(kw){
-      list = S.convs.filter(function(c){
+      list = all.filter(function(c){
         var name = convName(c).toLowerCase();
         var prev = convPreview(c).toLowerCase();
         var peer = String(c.peer_nick || '').toLowerCase();
@@ -6126,9 +6245,21 @@ function refPayload(text, reply){
     var searchEmpty = $('#convSearchEmpty');
     if(searchEmpty) searchEmpty.style.display = (kw && !list.length) ? 'flex' : 'none';
 
-    if(!S.convs.length){
+    if(!all.length){
       if(box.childNodes.length){ box.innerHTML = ''; convRowMap = {}; }
-      if(empty && empty.style.display !== 'flex') empty.style.display = 'flex';
+      if(empty){
+        var eT = empty.querySelector('.etitle'), eS = empty.querySelector('.esub'), eB = $('#btnGoAdd');
+        if(anonModeOn()){
+          if(eT) eT.textContent = '还没有匿名聊天';
+          if(eS) eS.innerHTML = '匿名模式下，和好友的悄悄话都放在这里<br>切回实名模式即可看到原来的会话';
+          if(eB) eB.style.display = 'none';
+        }else{
+          if(eT) eT.textContent = '还没有聊天';
+          if(eS) eS.innerHTML = '添加好友后就能开始聊了<br>已经在用邀请码配对的话也可以';
+          if(eB) eB.style.display = '';
+        }
+        if(empty.style.display !== 'flex') empty.style.display = 'flex';
+      }
       updateTabDot();
       return;
     }
@@ -6152,9 +6283,9 @@ function refPayload(text, reply){
     });
     if(created && window.__fillImg) window.__fillImg();
 
-    /* 2) 清掉已不存在的会话（或搜索时被过滤掉的会话） */
+    /* 2) 清掉已不存在的会话（或搜索时被过滤掉的会话）；P17 切模式后另一本账的行也要清 */
     Object.keys(convRowMap).forEach(function(cid){
-      if(convById(cid) && !(kw && !shownCids[cid])) return;
+      if(shownCids[cid] || (!kw && list.some(function(c){ return c.id === cid; }))) return;
       var n = convRowMap[cid].el;
       if(n.parentNode) n.parentNode.removeChild(n);
       delete convRowMap[cid];
@@ -6623,9 +6754,13 @@ function refPayload(text, reply){
       if(ec >= 1 && ec <= 3) bub.classList.add('bigemoji');
     }
     /* 群聊里别人的头像要用「他自己」的，不能一律套会话 peer_avatar */
+    var anonConv = !!(S.cur && S.cur.scope === 'anon');
     var avKey;
     if(mine){
-      avKey = S.me.avatar;
+      /* 匿名会话里我选了匿名 → 我的头像也用马甲头像，两端看到的是同一个人设 */
+      avKey = (anonConv && S.cur.my_identity === 'anon')
+        ? ((S.myAnon && S.myAnon.anon_avatar) || S.me.avatar)
+        : S.me.avatar;
     }else if(inGroup){
       var gm0 = memberOf(m.sender_id, gMembers);
       avKey = gm0 ? (gm0.gavatar || 'ava_cat') : 'ava_cat';
@@ -6660,8 +6795,8 @@ function refPayload(text, reply){
     }
     /* 长按菜单（FR-310 复制）*/
     bindLongPress(bub, function(){ msgMenu(wrap, m); });
-    /* FR-1109 双击气泡快捷回应（p13 起走服务端，多端可见） */
-    if(m.id && !m.deleted_at && !pending){
+    /* FR-1109 双击气泡快捷回应（p13 起走服务端，多端可见）—— 匿名会话不开放（避免带出真实用户 id） */
+    if(m.id && !m.deleted_at && !pending && !anonConv){
       bindReact(bub, wrap, m);
       paintReactRow(wrap, m);
     }
@@ -7470,6 +7605,7 @@ function refPayload(text, reply){
   function msgMenu(wrap, m){
     if(wrap.classList.contains('pending')){ toast('还在发送中…'); return; }
     var items = [];
+    var isAnon = !!(S.cur && S.cur.scope === 'anon');
     var isPic = (m.msg_type === 'image');
     var isVoice = (m.msg_type === 'voice');
     var pics = isPic ? parsePics(m.content) : null;
@@ -7498,8 +7634,8 @@ function refPayload(text, reply){
         if(etel) items.push({ label: '拨打 ' + etel, fn: function(){ confirmCallTel(etel); } });
         items.push({ label: '复制', fn: function(){ copyText(refTextOf(m.content)); } });
       }
-      /* FR-1104 引用回复：文字/图片/语音/视频/文件都能引 */
-      if(S.cur){
+      /* FR-1104 引用回复：文字/图片/语音/视频/文件都能引 —— 匿名会话不开放引用 */
+      if(S.cur && !isAnon){
         items.push({ label: '引用', fn: function(){
           var nm = '';
           if(m.sender_id === S.me.id) nm = '我';
@@ -7513,15 +7649,17 @@ function refPayload(text, reply){
         } });
       }
       /* 收藏放在撤回之前：撤回有时限，收藏没有，别让它排在一个会消失的项后面 */
-      if(!S.noFav && (m.msg_type === 'text' || m.msg_type === 'image' || m.msg_type === 'voice')){
+      if(!S.noFav && !isAnon && (m.msg_type === 'text' || m.msg_type === 'image' || m.msg_type === 'voice')){
         items.push({ label: '收藏', fn: function(){ doFavAdd(m); } });
       }
       if(canRecall(m)){
         items.push({ label: '撤回', fn: function(){ doRecall(wrap, m); } });
       }
-      /* FR-312 / FR-313 转发与多选入口：任何可发送的消息都能转、能进多选 */
-      items.push({ label: '转发', fn: function(){ forwardMsg(m); } });
-      items.push({ label: '多选', fn: function(){ enterSelMode(m); } });
+      /* FR-312 / FR-313 转发与多选入口：任何可发送的消息都能转、能进多选；匿名会话禁止外带 */
+      if(!isAnon){
+        items.push({ label: '转发', fn: function(){ forwardMsg(m); } });
+        items.push({ label: '多选', fn: function(){ enterSelMode(m); } });
+      }
     }
     items.push({ label: '删除', danger: true, fn: function(){ deleteMsgLocal(wrap, m); } });
     openSheet(items);
@@ -7967,7 +8105,15 @@ function refPayload(text, reply){
       if(u.relation === 'self'){ toast('这就是你自己呀'); return; }
       if(u.relation === 'pending_out'){ toast('已经申请过啦，等对方通过'); return; }
       if(u.relation === 'friend'){
-        var c = S.convs.filter(function(x){ return x.peer_id === u.id; })[0];
+        /* P17：当前模式下只认自己那本账的会话；匿名模式下不要跳到实名会话 */
+        var wantAnon = anonModeOn();
+        var c = null;
+        if(!wantAnon){
+          (S.convs || []).forEach(function(x){
+            if(c) return;
+            if(x.scope !== 'anon' && x.peer_id === u.id) c = x;
+          });
+        }
         if(c) openConv(c); else openFriend({ user_id: u.id });
         return;
       }
@@ -7994,8 +8140,21 @@ function refPayload(text, reply){
     renderJellyHint();
     var unread = unreadTotal();
     var f1 = $('#stFriends'); if(f1) f1.textContent = S.friends.length;
-    var f2 = $('#stRooms'); if(f2) f2.textContent = S.convs.length;
+    var f2 = $('#stRooms'); if(f2) f2.textContent = (S.convs || []).filter(convVisible).length;
     var f3 = $('#stUnread'); if(f3) f3.textContent = unread;
+    /* P17 匿名模式入口：开关状态 + 匿名未读（无论当前在哪个模式都显示，只给条数不暴露内容） */
+    var amv = $('#anonModeVal'); if(amv) amv.textContent = anonModeOn() ? '已开启' : '未开启';
+    var aub = $('#anonUnread');
+    if(aub){
+      var au = 0;
+      (S.convs || []).forEach(function(c){ if(c.scope === 'anon') au += (c.unread || 0); });
+      if(au > 0){
+        aub.textContent = au > 99 ? '99+' : String(au);
+        aub.style.display = 'flex';
+      }else{
+        aub.style.display = 'none';
+      }
+    }
     if(window.__fillImg) window.__fillImg();
   }
 
@@ -9178,6 +9337,7 @@ function paintTyping(on){
 function paintReadState(){
   $$('#msgs .readrc').forEach(function(n){ n.remove(); });
   if(!S.cur || S.cur.ctype === 'group') return;
+  if(S.cur.scope === 'anon') return; /* 匿名会话不显示已读回执（数据层也不提供对方水位） */
   var peerRead = S.peerRead[S.cur.id];
   if(!peerRead) return; /* 没数据就不标，不谎报 */
   var rows = $$('#msgs .msg.out:not(.pending):not(.failed)');
@@ -9857,10 +10017,10 @@ function closeMomentVideo(){
   /* 按 id 打开会话：群刚建好时列表里可能还没同步，先刷一次 */
   function openConvById(cid){
     var c = convById(cid);
-    if(c) return openConv(c);
+    if(c) return openConvSmart(c);
     return loadConvs().then(function(){
       var t = convById(cid);
-      if(t) return openConv(t);
+      if(t) return openConvSmart(t);
       toast('群聊还没同步过来，稍后再试');
     });
   }
@@ -9880,6 +10040,7 @@ function closeMomentVideo(){
 
   /* ---------------- 建群 / 邀请 ---------------- */
   function openGroupCreate(mode, from){
+    if(anonModeOn()){ toast('匿名模式暂只支持单聊，切回实名再建群'); return; }
     gMode = mode || 'create';
     gSel = {};
     /* 从微信 tab 的 ＋ 菜单进来时，返回该回会话列表（用户没经过群列表）；
@@ -10140,6 +10301,76 @@ function closeMomentVideo(){
     saveDraftRow(prev.id, val);
   }
 
+  /* ---------------- 匿名模式（P17 / I1） ----------------
+     模式只决定两件事：看哪本账（实名清单 / 匿名清单）、新建会话默认用哪个 scope。
+     它不是权限——匿名会话一直在库里，切回实名只是不显示。 */
+  function applyAnonUI(){
+    var on = anonModeOn();
+    try{ document.body.classList.toggle('anon-mode', on); }catch(e){}
+    var strip = $('#anonStrip'); if(strip) strip.style.display = on ? 'flex' : 'none';
+    /* 消息页标题：微信 ↔ 匿名消息（模板里 .ttl 是 <img> + 文本节点） */
+    try{
+      var ttl = document.querySelector('[data-screen="chats"] .ttl');
+      if(ttl && ttl.lastChild && ttl.lastChild.nodeType === 3){
+        var v = on ? ' 匿名消息' : ' 微信';
+        if(ttl.lastChild.nodeValue !== v) ttl.lastChild.nodeValue = v;
+      }
+    }catch(e){}
+  }
+
+  function setMode(m, silent){
+    m = (m === 'anon') ? 'anon' : 'real';
+    if(S.mode === m) return;
+    S.mode = m; saveMode();
+    applyAnonUI();
+    if(m === 'anon') ensureMyPersona().catch(function(){});
+    try{ renderConvs(); renderMe(); updateTabDot(); }catch(e){}
+    if(!silent) toast(m === 'anon' ? '已进入匿名模式，只显示匿名会话' : '已切回实名模式');
+  }
+
+  /* 取回我的匿名马甲（全局固定，一个账号一个）；并发去重，失败静默（不挡主流程） */
+  function ensureMyPersona(){
+    if(S.myAnon) return Promise.resolve(S.myAnon);
+    if(S._personaP) return S._personaP;
+    S._personaP = api('/rest/v1/rpc/anon_ensure_persona', { method: 'POST', body: {} })
+      .then(function(rows){ S.myAnon = (rows && rows[0]) || null; return S.myAnon; })
+      .catch(function(){ S._personaP = null; return null; });
+    return S._personaP;
+  }
+
+  /* 匿名会话第一次进入：让对方选一次自己在这条会话里的身份（选完落库，之后固定） */
+  function askAnonIdentity(c){
+    if(!c || c.my_identity) return;
+    openSheet([
+      { label: '以匿名身份回复（推荐）', fn: function(){
+          anonSetIdentity(c.id, 'anon').then(function(){
+            c.my_identity = 'anon';
+            return Promise.all([loadConvs(), ensureMyPersona()]);
+          }).then(function(){
+            renderConvs(); renderMe();
+            if(S.cur && S.cur.id === c.id){ toast('这条会话里你以匿名身份出现'); }
+          }).catch(function(e){ toast(friendly(e && e.message)); });
+        } },
+      { label: '以实名身份回复', fn: function(){
+          anonSetIdentity(c.id, 'real').then(function(){
+            c.my_identity = 'real';
+            return loadConvs();
+          }).then(function(){
+            renderConvs();
+            if(S.cur && S.cur.id === c.id){ toast('这条会话里你以实名身份出现'); }
+          }).catch(function(e){ toast(friendly(e && e.message)); });
+        } }
+    ]);
+  }
+
+  /* 按会话的账本自动切模式再打开（通知/搜索命中跨模式时用） */
+  function openConvSmart(c){
+    if(!c) return;
+    var wantAnon = (c.scope === 'anon');
+    if(wantAnon !== anonModeOn()) setMode(wantAnon ? 'anon' : 'real', true);
+    return openConv(c);
+  }
+
   function openConv(c){
     stashDraft(); /* 上一会话的草稿先落袋 */
     S.cur = c;
@@ -10156,11 +10387,18 @@ function closeMomentVideo(){
       if(typeof refreshSend === 'function') refreshSend();
     }
     var isGroup = (c && c.ctype === 'group');
+    var isAnon = !!(c && c.scope === 'anon');
     /* 群聊标题带人数，跟微信一致；单聊只有名字 */
-    $('#chatTitle').textContent = isGroup
-      ? (convName(c) + (c.members ? '（' + c.members + '）' : ''))
-      : convName(c);
+    $('#chatTitle').textContent = isAnon
+      ? ('🔒 ' + convName(c))
+      : (isGroup
+          ? (convName(c) + (c.members ? '（' + c.members + '）' : ''))
+          : convName(c));
     $('#chatTitle').style.cursor = isGroup ? 'pointer' : '';
+    /* 匿名会话：顶部提示条 + 收掉 ＋ 面板（只开放文字/表情，禁图片语音等） */
+    var aStrip = $('#chatAnonStrip'); if(aStrip) aStrip.style.display = isAnon ? 'flex' : 'none';
+    var moreBtn = $('#btnMore'); if(moreBtn) moreBtn.style.display = isAnon ? 'none' : '';
+    if(isAnon && morePanel) morePanel.classList.remove('on');
     if(isGroup){
       gMembers = [];
       /* gInfo 是全局的，换会话必须先清空 —— 不清的话从 A 群切到 B 群，
@@ -10223,7 +10461,9 @@ function closeMomentVideo(){
     /* P15：对方已读/输入中已并入 startSidePoll 的那次请求，
        正常情况不再在这里单独起一路（否则每 3 秒多一个请求，合并就白做了）。
        只有合并接口已判定不可用时，才走这条单独的老路。 */
-    if(!isGroup && S.noSideState) startPeerState();
+    if(!isGroup && !isAnon && S.noSideState) startPeerState();
+    /* 匿名会话：我还没选过身份就提示一次（选完才落 identity，对方才看得到真名或马甲） */
+    if(isAnon) askAnonIdentity(c);
     bannerUpdate();
     if(hit){
       scrollBottom();
@@ -10255,13 +10495,18 @@ function closeMomentVideo(){
      永远落不进这个窗口，不补这一刀就会出现「对方撤回了但我这边还显示原文」。 */
 
   function openFriend(f){
-    var c = f.conv_id ? S.convs.filter(function(x){ return x.id === f.conv_id; })[0] : null;
+    /* P17：匿名模式下走匿名账本（同一好友可以同时有实名会话与匿名会话，互不混排） */
+    var scope = (S.mode === 'anon') ? 'anon' : 'real';
+    var c = null;
+    if(scope === 'real' && f.conv_id){
+      c = (S.convs || []).filter(function(x){ return x.id === f.conv_id && x.scope !== 'anon'; })[0] || null;
+    }
     if(c) return openConv(c);
-    return api('/rest/v1/rpc/get_or_create_direct', { method: 'POST', body: { p_other: f.user_id } })
+    return getOrCreateDirect(f.user_id, scope)
       .then(function(cid){
         return loadConvs().then(function(){
           renderConvs();
-          var t = S.convs.filter(function(x){ return x.id === cid; })[0];
+          var t = convById(cid);
           if(t) return openConv(t);
         });
       }).catch(function(e){ toast(friendly(e.message)); });
@@ -11061,9 +11306,12 @@ function closeMomentVideo(){
     stopChatPoll();
     S.chatT = setInterval(function(){
       if(document.hidden || S.screen !== 'chatdetail' || !S.cur) return;
+      var anon = (S.cur.scope === 'anon');
+      /* 匿名会话不走 Realtime（数据层也不推），固定 3s 轮询脱敏 RPC 兜实时 */
+      if(anon){ if(Date.now() - (S.chatPollAt || 0) < 3000) return; }
       /* Realtime 在线时，新消息由 WebSocket 推过来；轮询降为 14s 兜底（防漏事件）。
          断线 / 连接失败时 rtJoined() 为 false，自动回到原来的 1.5s。 */
-      if(typeof rtJoined === 'function' && rtJoined() && Date.now() - (S.chatPollAt || 0) < 14000) return;
+      else if(typeof rtJoined === 'function' && rtJoined() && Date.now() - (S.chatPollAt || 0) < 14000) return;
       S.chatPollAt = Date.now();
       fetchMessages(false).then(function(rows){
         if(rows.length){
@@ -11074,7 +11322,7 @@ function closeMomentVideo(){
         paintReadState();
       }).catch(function(){});
     }, 1500);
-    startSidePoll();
+    if(!(S.cur && S.cur.scope === 'anon')) startSidePoll();
   }
 
   function stopChatPoll(){
@@ -11110,6 +11358,7 @@ function closeMomentVideo(){
   /* 输入心跳：3s 节流。列没迁移时 400 锁 S.noRcTyping，之后不再发。 */
   function pingTyping(){
     if(!S.cur || S.cur.ctype === 'group' || S.noRcTyping) return;
+    if(S.cur.scope === 'anon') return;   /* 匿名会话不发输入中（数据层也不对客户端提供） */
     var now = Date.now();
     if(now - S.typingLast < 3000) return;
     S.typingLast = now;
@@ -11119,6 +11368,7 @@ function closeMomentVideo(){
   }
   function stopTyping(){
     if(!S.cur || S.cur.ctype === 'group' || S.noRcTyping) return;
+    if(S.cur.scope === 'anon') return;
     S.typingLast = 0;
     setTyping(S.cur.id, false).catch(function(){});
   }
@@ -11134,8 +11384,10 @@ function closeMomentVideo(){
     stopListPoll();
     S.listT = setInterval(function(){
       if(document.hidden || S.screen !== 'chats') return;
+      /* 匿名模式下不走 Realtime（anon 行不推），列表 4.5s 轮一次拿新会话/未读 */
+      if(anonModeOn()){ if(Date.now() - (S.listPollAt || 0) < 4500) return; }
       /* Realtime 推送新消息时会立刻刷新会话列表；这里只做 15s 兜底（非消息变更） */
-      if(typeof rtJoined === 'function' && rtJoined() && Date.now() - (S.listPollAt || 0) < 15000) return;
+      else if(typeof rtJoined === 'function' && rtJoined() && Date.now() - (S.listPollAt || 0) < 15000) return;
       S.listPollAt = Date.now();
       loadConvs().then(renderConvs).catch(function(){});
     }, 3000);
@@ -11448,6 +11700,7 @@ function closeMomentVideo(){
   var morePanel = $('#morePanel');
   function toggleMore(on){
     if(!morePanel) return;
+    if(S.cur && S.cur.scope === 'anon'){ toast('匿名会话只支持文字和表情'); return; }
     var show = (on == null) ? !morePanel.classList.contains('on') : !!on;
     morePanel.classList.toggle('on', show);
     if(show){
@@ -11722,6 +11975,10 @@ function closeMomentVideo(){
     S.histDepth = 0; S.histPopping = false;
     try{ history.replaceState({ jw: 0 }, '', location.href); }catch(e){}
     S.convs = []; S.cur = null; S.friends = []; S.reqs = []; S.pending = {}; S.msgCache = {}; S.readMark = {};
+    /* 匿名模式是「这台设备上这个账号」的状态，退出登录必须复位，否则下个账号一进来就是匿名态 */
+    S.mode = 'real'; try{ saveMode(); }catch(e){}
+    S.myAnon = null; S._personaP = null;
+    try{ applyAnonUI(); }catch(e){}
     var list = $('#roomList'); if(list) list.innerHTML = '';
     var fl = $('#friendList'); if(fl) fl.innerHTML = '';
     var rl = $('#reqList'); if(rl) rl.innerHTML = '';
@@ -11734,6 +11991,9 @@ function closeMomentVideo(){
 
   /* ---------------- 登录后进入 ---------------- */
   function afterAuth(){
+    /* P17：匿名模式状态先落地（看哪本账不依赖网络）；匿名模式下顺手取回我的马甲 */
+    applyAnonUI();
+    if(anonModeOn()) ensureMyPersona().catch(function(){});
     var skel = $('#chatSkel'); if(skel) skel.style.display = 'block';
     var empty = $('#chatEmpty'); if(empty) empty.style.display = 'none';
     /* FR-108 注销冷静期：30 天内再登录自动撤销注销（没跑迁移时静默忽略） */
@@ -12014,7 +12274,8 @@ function closeMomentVideo(){
 
   function trackUnread(list){
     var t = 0, s = 0;
-    (list || []).forEach(function(c){
+    /* 只统计当前模式的清单：实名/匿名两本账未读与提醒互不串（P17） */
+    (list || []).filter(convVisible).forEach(function(c){
       var u = c.unread || 0;
       t += u;
       /* 免打扰 / 只看@我 的会话不进「会出声」的计数 ——
@@ -12063,6 +12324,7 @@ function closeMomentVideo(){
     /* 取最近有未读的那个会话 */
     var hit = null;
     (S.convs || []).forEach(function(c){
+      if(!convVisible(c)) return;
       if(!(c.unread > 0)) return;
       if(!hit){ hit = c; return; }
       var a = (c.last && c.last.created_at) || '', b = (hit.last && hit.last.created_at) || '';
@@ -12182,6 +12444,12 @@ function closeMomentVideo(){
   try{
     if(window.DeviceMotionEvent) window.addEventListener('devicemotion', onMotion);
   }catch(e){}
+
+  /* ---------------- 匿名模式（P17）：我页开关 + 消息页顶部提示条 ---------------- */
+  bind('#cellAnonMode', 'click', function(){
+    setMode(anonModeOn() ? 'real' : 'anon');
+  });
+  bind('#anonStrip', 'click', function(){ setMode('real'); });
 
   /* ---------------- 朋友圈周边（P3-2） ---------------- */
   bind('#cellMyMoments', 'click', function(){
@@ -13702,6 +13970,9 @@ function closeMomentVideo(){
     /* 主题要在第一帧之前就定下来，否则深色用户会先看到一屏亮白再变黑 */
     S.theme = store('jw_theme') || 'auto';
     applyTheme();
+    /* P17 匿名模式：同样在第一帧前落地（决定消息页显示哪本账） */
+    loadMode();
+    applyAnonUI();
     /* 偏好必须在首屏渲染前落地：字体和背景是纯外观，
        等 afterAuth 回来再设的话，用户会先看到一屏默认外观再跳变。 */
     loadPrefs();
@@ -13807,7 +14078,7 @@ function closeMomentVideo(){
 
   /* ---------------- Service Worker：注册 + 新版本自动接管刷新 ---------------- */
   if('serviceWorker' in navigator){
-    var BUILD='1220.14:14';
+    var BUILD='1220.21:32';
     var hadSW = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', function(){
       if(!hadSW) return;
@@ -13930,11 +14201,12 @@ function closeMomentVideo(){
     /* user：是好友就直接进聊天；不是（果冻号命中陌生人）就去添加朋友页 */
     var f = (S.friends || []).find(function(x){ return String(x.user_id) === String(rid); });
     if(f){
-      return api('/rest/v1/rpc/get_or_create_direct', { method: 'POST', body: { p_other: rid } })
+      /* 匿名模式下发消息 → 落到匿名账本（P17） */
+      return getOrCreateDirect(rid, anonModeOn() ? 'anon' : 'real')
         .then(function(nid){
           return loadConvs().then(function(){
             var c5 = convById(nid);
-            if(c5) return openConv(c5);
+            if(c5) return openConvSmart(c5);
             toast('打开会话失败');
           });
         }).catch(function(e){ toast(friendly(e && e.message)); });
