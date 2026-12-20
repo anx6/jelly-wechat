@@ -1,5 +1,5 @@
-const CACHE='jelly-wechat-v61';
-const ASSETS=['./','./index.html','./manifest.webmanifest','./icons/icon.svg','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-512-maskable.png','./icons/apple-touch-icon.png'];
+const CACHE='jelly-wechat-v62';
+const ASSETS=["./", "./index.html", "./manifest.webmanifest", "./icons/icon.svg", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-512-maskable.png", "./icons/apple-touch-icon.png", "./fonts/baloo2-ui.woff2", "./fonts/zcool-kuaile-ui.woff2", "./chunks/moments.js"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>Promise.all(ASSETS.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 const isDoc=r=>r.mode==='navigate'||(r.headers.get('accept')||'').indexOf('text/html')>-1;
@@ -7,7 +7,7 @@ self.addEventListener('fetch',e=>{
   const req=e.request;
   if(req.method!=='GET') return;
   let u; try{ u=new URL(req.url); }catch(_){ return; }
-  /* 只接管本站资源。跨源（Supabase REST/Auth）必须完全放行、直连网络：
+  /* 只接管本站资源。跨源（Supabase REST/Auth/Realtime）必须完全放行、直连网络：
      Cache API 的 key 只有 URL，匹配时**不看请求头**。一旦把 API 的 GET 响应写进缓存，
      同一个 URL 就永远返回首次那份结果（新消息再也刷不出来），
      而且 A 账号缓存的响应会被 B 账号命中——既丢消息又串数据。 */
@@ -15,20 +15,24 @@ self.addEventListener('fetch',e=>{
   if(isDoc(req)){
     e.respondWith((async()=>{
       const c=await caches.open(CACHE);
-      const fallback=async()=>(await c.match(req))||(await c.match('./index.html'))||(await c.match('./'));
-      if(navigator.onLine===false){ const hit=await fallback(); if(hit) return hit; }
-      try{
-        const ctrl=new AbortController();
-        const t=setTimeout(()=>ctrl.abort(),3500);
-        const resp=await fetch(req,{signal:ctrl.signal,cache:'no-store'});
-        clearTimeout(t);
-        if(resp&&resp.ok){ const cp=resp.clone(); c.put('./index.html',cp); return resp; }
-        throw new Error('bad-response');
-      }catch(err){
-        const hit=await fallback();
-        if(hit) return hit;
-        return new Response('离线中，请联网后重新打开。',{status:503,headers:{'Content-Type':'text/html;charset=utf-8'}});
+      const KEY=new URL('./index.html', self.registration.scope).href;
+      const cached=(await c.match(KEY))||(await c.match('./index.html'))||(await c.match('./'));
+      /* stale-while-revalidate：有缓存立刻返回（冷启动 <100ms），同时后台拉新壳写回缓存；
+         下一次打开就是新版本（新 SW 激活时 controllerchange 也会触发一次刷新）。
+         没有缓存（首次访问）才等网络，8s 超时兜底避免一直转圈。 */
+      const net=fetch(req,{cache:'no-store'}).then(async resp=>{
+        if(resp&&resp.ok){ try{ await c.put(KEY, resp.clone()); }catch(_){} }
+        return resp;
+      });
+      if(cached){
+        e.waitUntil(net.catch(()=>{}));
+        return cached;
       }
+      try{
+        const resp=await Promise.race([net, new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),8000))]);
+        if(resp) return resp;
+      }catch(_){}
+      return new Response('离线中，请联网后重新打开。',{status:503,headers:{'Content-Type':'text/html;charset=utf-8'}});
     })());
     return;
   }

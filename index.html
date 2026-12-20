@@ -13,9 +13,15 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>果冻微信</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
+<!-- A 档性能：后端预连接；字体改为本地自托管（C 档），首屏零外部阻塞请求 -->
+<link rel="preconnect" href="https://paszthpmwmnvizwwqizp.supabase.co" crossorigin>
+<link rel="dns-prefetch" href="https://paszthpmwmnvizwwqizp.supabase.co">
+<link rel="preload" href="fonts/zcool-kuaile-ui.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+  /* C 档字体自托管：子集化 woff2（只含界面用到的字形），替换 Google Fonts 外链。
+     缺字（用户昵称/消息里的生僻字）自动回退到系统字体，不阻塞首绘。 */
+  @font-face{font-family:'ZCOOL KuaiLe';font-style:normal;font-weight:400;font-display:swap;src:url('fonts/zcool-kuaile-ui.woff2') format('woff2');}
+  @font-face{font-family:'Baloo 2';font-style:normal;font-weight:400 800;font-display:swap;src:url('fonts/baloo2-ui.woff2') format('woff2');}
   *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;}
   /* 语义色（P3-4 深色模式的全部开关都在这里）：
      --card   卡片/气泡/输入框的「纸面」
@@ -48,7 +54,7 @@
   /* header */
   .head{padding:12px 16px 8px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
   .head .ttl{font-family:'ZCOOL KuaiLe';font-size:24px;display:flex;align-items:center;gap:6px;}
-  .head .ttl .mini{width:42px;height:42px;object-fit:contain;animation:floaty 3.2s ease-in-out infinite;filter:drop-shadow(2px 3px 0 rgba(26,26,46,.25));}
+  .head .ttl .mini{width:42px;height:42px;object-fit:contain;filter:drop-shadow(2px 3px 0 rgba(26,26,46,.25));}
   .head .acts{display:flex;gap:9px;align-items:center;}
   .ico-btn{width:36px;height:36px;border:3px solid var(--ink);border-radius:12px;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:17px;box-shadow:3px 3px 0 var(--ink);transition:transform .1s;}
   .ico-btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink);}
@@ -73,7 +79,7 @@
 
   /* chat list */
   .clist{padding:2px 12px 6px;}
-  .row{display:flex;align-items:center;gap:11px;padding:9px 10px;margin:8px 0;background:var(--card);border:3px solid var(--ink);border-radius:20px;box-shadow:5px 5px 0 var(--lime);transition:transform .15s cubic-bezier(.34,1.56,.64,1),box-shadow .15s;opacity:1;}
+  .row{display:flex;align-items:center;gap:11px;padding:9px 10px;margin:8px 0;background:var(--card);border:3px solid var(--ink);border-radius:20px;box-shadow:5px 5px 0 var(--lime);transition:transform .15s cubic-bezier(.34,1.56,.64,1);opacity:1;}
   /* 入场动画只在「新出现的行」上播放：加 .anim 才淡入，动画结束后由 JS 摘掉，
      这样轮询刷新复用旧节点时不会每 3 秒重播一次淡入（闪动根因） */
   .row.anim{opacity:0;animation:rise .5s cubic-bezier(.16,1,.3,1) forwards;}
@@ -439,7 +445,7 @@
   /* ---- P4 Could：输入中 / 已读回执 / 索引条 / 新消息条 / 搜索历史 ---- */
   .typing{position:absolute;left:0;right:0;top:52px;text-align:center;font-size:11.5px;color:var(--dim);background:var(--card2);padding:3px 0;z-index:5;}
   .readrc{font-size:10.5px;color:var(--dim);text-align:left;margin-top:2px;padding-left:2px;}
-  .idxbar{position:absolute;right:2px;top:50%;transform:translateY(-50%);z-index:20;display:flex;flex-direction:column;align-items:center;padding:6px 3px;border-radius:12px;background:#00000008;}
+  .idxbar{position:absolute;right:2px;top:50%;transform:translateY(-50%);z-index:20;display:flex;flex-direction:column;align-items:center;padding:6px 3px;border-radius:12px;background:#00000008;touch-action:none;-webkit-touch-callout:none;}
   .idxbar .ix{font-size:9.5px;font-weight:800;color:var(--dim);line-height:13px;padding:0 4px;cursor:pointer;}
   .idxbar .ix:active{color:var(--purple);}
   .idxpop{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:30;width:58px;height:58px;border-radius:14px;background:#00000099;color:#fff;font-size:26px;font-weight:800;display:flex;align-items:center;justify-content:center;pointer-events:none;}
@@ -546,8 +552,7 @@
   .sit{opacity:1;transform:scaleY(1);}
   .stand{opacity:0;transform:scaleY(.5);}
   .tab.on .sit{opacity:0;transform:scaleY(.55);}
-  .tab.on .stand{opacity:1;transform:scaleY(1);animation:ready 2.4s ease-in-out .55s infinite;}
-  .tab:not(.on) .p{animation:idle 3.2s ease-in-out infinite;}
+  .tab.on .stand{opacity:1;transform:scaleY(1);}
   .tab .lb{font-size:11px;font-weight:800;color:var(--ink);margin-top:2px;opacity:.55;transition:color .2s,opacity .2s;}
   .tab.on .lb{opacity:1;color:var(--pink);}
   .spark{position:absolute;top:-4px;right:5px;font-size:15px;color:var(--yellow);-webkit-text-stroke:1px var(--ink);opacity:0;pointer-events:none;}
@@ -556,7 +561,7 @@
   /* ===== login ===== */
   .login{position:absolute;inset:0;display:flex;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:24px 24px calc(24px + env(safe-area-inset-bottom));background:linear-gradient(165deg,#ffe4f1 0%,#fff8dc 48%,#e2f6ff 100%);}
   .lwrap{margin:auto 0;display:flex;flex-direction:column;align-items:center;width:100%;}
-  .lmascot{width:128px;height:128px;object-fit:contain;animation:floaty 3.4s ease-in-out infinite;filter:drop-shadow(4px 7px 0 rgba(26,26,46,.16));}
+  .lmascot{width:128px;height:128px;object-fit:contain;filter:drop-shadow(4px 7px 0 rgba(26,26,46,.16));}
   .lmascot.hop{animation:hop .72s cubic-bezier(.34,1.56,.64,1);}
   .ltitle{font-family:'ZCOOL KuaiLe';font-size:34px;line-height:1.2;color:#fff;letter-spacing:1px;margin-top:4px;text-shadow:-3px 0 0 var(--ink),3px 0 0 var(--ink),0 -3px 0 var(--ink),0 3px 0 var(--ink),-3px -3px 0 var(--ink),3px 3px 0 var(--ink),-3px 3px 0 var(--ink),3px -3px 0 var(--ink),6px 7px 0 rgba(255,46,136,.55);}
   .lsub{font-size:12.5px;font-weight:800;color:var(--dim);margin-top:10px;letter-spacing:.5px;}
@@ -1040,7 +1045,7 @@
 <script>
 /* 构建号注入到 JS 里：关于页和「检查更新」要读它。
    只写在 HTML 文本里的话，JS 侧读不到，只能显示 dev。 */
-window.__BUILD = '1102.09:26';
+window.__BUILD = '1220.14:14';
 try{
   var t = localStorage.getItem('jw_theme') || 'auto';
   if(t === 'dark' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)){
@@ -1078,7 +1083,7 @@ try{
             <button class="lbtn dim" id="btnLogin" type="button"><span>进入果冻微信</span></button>
             <div class="lhint" id="lHint">第一次来请先切到「注册」<br>注册后建个房间，把 6 位码发给对方就行</div>
           </div>
-          <div class="lfoot">JELLY WECHAT · 构建 1102.09:26</div>
+          <div class="lfoot">JELLY WECHAT · 构建 1220.14:14</div>
         </div>
       </div>
     </section>
@@ -1642,7 +1647,7 @@ try{
         <div class="card">
           <div class="cell" id="setAbout"><div class="chip" style="background:var(--yellow)">💡</div><div class="nm">关于果冻微信</div><div class="chev">›</div></div>
         </div>
-        <div class="setfoot" id="setBuild">果冻微信 · 构建 1102.09:26</div>
+        <div class="setfoot" id="setBuild">果冻微信 · 构建 1220.14:14</div>
       </div>
     </section>
 
@@ -1863,7 +1868,7 @@ try{
         </div>
         <div class="card"><div class="cell" id="cellSettings"><div class="chip" style="background:var(--purple)">⚙️</div><div class="nm">设置</div><div class="chev">›</div></div></div>
         <div class="card"><div class="cell" data-logout><div class="chip" style="background:#ff2e88">🚪</div><div class="nm">退出登录</div><div class="chev">›</div></div></div>
-        <div style="text-align:center;font-size:10.5px;font-weight:700;color:var(--dim);padding:16px 0 20px;letter-spacing:.5px;">果冻微信 · 构建 1102.09:26</div>
+        <div style="text-align:center;font-size:10.5px;font-weight:700;color:var(--dim);padding:16px 0 20px;letter-spacing:.5px;">果冻微信 · 构建 1220.14:14</div>
       </div>
     </section>
 
@@ -2217,6 +2222,125 @@ try{
   /* ---------------- 星标 / 标签（FR-507 / FR-508，本地优先）---------------- */
   function loadJSON(k, def){ try{ var v = store(k); return v ? JSON.parse(v) : def; }catch(e){ return def; } }
   function saveJSON(k, v){ try{ store(k, JSON.stringify(v)); }catch(e){} }
+
+  /* ---------------- 本地快照（A 档：冷启动先出内容，再后台刷新） ----------------
+     之前会话列表和消息缓存只在内存，冷启动必须等一轮网络才有内容（只有骨架屏）。
+     这里把最近一次会话列表与每个会话最近 80 条消息落到 localStorage：
+       · key 带 uid —— 换账号不串数据；
+       · 带时间戳 —— 超过 7 天自然失效；
+       · 任何异常（配额满 / JSON 损坏 / 隐私模式）静默吞掉，绝不影响主流程。 */
+  var SNAP_TTL = 7 * 24 * 3600 * 1000, SNAP_MSGS = 80;
+
+  function snapUid(){ return (S.sess && S.sess.user && S.sess.user.id) || ''; }
+
+  function snapSaveConvs(rows){
+    var uid = snapUid(); if(!uid || !rows) return;
+    try{
+      var slim = rows.slice(0, 40);
+      localStorage.setItem('jw_snap_convs:' + uid, JSON.stringify({ at: Date.now(), rows: slim }));
+    }catch(e){}
+  }
+
+  function snapLoadConvs(){
+    var uid = snapUid(); if(!uid) return null;
+    try{
+      var o = JSON.parse(localStorage.getItem('jw_snap_convs:' + uid) || 'null');
+      if(!o || !o.rows || !o.rows.length) return null;
+      if(Date.now() - (o.at || 0) > SNAP_TTL) return null;
+      return o.rows;
+    }catch(e){ return null; }
+  }
+
+  var snapMsgT = {};
+  function snapMsgSave(cid){
+    var uid = snapUid(); if(!uid || !cid) return;
+    try{
+      var c = S.msgCache && S.msgCache[cid];
+      if(!c || !c.rows || !c.rows.length) return;
+      var rows = c.rows.slice(-SNAP_MSGS);
+      localStorage.setItem('jw_snap_msgs:' + uid + ':' + cid, JSON.stringify({ at: Date.now(), rows: rows }));
+    }catch(e){}
+  }
+  /* cachePut 一次会话可能连写 80 条，按会话合并 600ms 再落盘 */
+  function snapMsgSchedule(cid){
+    if(!cid || snapMsgT[cid]) return;
+    snapMsgT[cid] = setTimeout(function(){
+      snapMsgT[cid] = 0;
+      snapMsgSave(cid);
+    }, 600);
+  }
+  function snapMsgsGet(cid){
+    var uid = snapUid(); if(!uid || !cid) return null;
+    try{
+      var o = JSON.parse(localStorage.getItem('jw_snap_msgs:' + uid + ':' + cid) || 'null');
+      if(!o || !o.rows || !o.rows.length) return null;
+      if(Date.now() - (o.at || 0) > SNAP_TTL) return null;
+      return o.rows;
+    }catch(e){ return null; }
+  }
+
+  function snapClearAll(){
+    try{
+      var ks = [];
+      for(var i = 0; i < localStorage.length; i++){
+        var k = localStorage.key(i);
+        if(k && k.indexOf('jw_snap_') === 0) ks.push(k);
+      }
+      ks.forEach(function(k){ localStorage.removeItem(k); });
+    }catch(e){}
+  }
+
+  /* ---------------- 按需加载（C 档：核心内联 + 非核心模块拆包） ----------------
+     主脚本是经典脚本，src 里所有函数都是全局声明；懒加载 chunk 用 <script> 动态
+     插到同一个全局作用域。chunk 加载完成后，同名函数会覆盖这里的占位实现。 */
+  var JW_CHUNKS = { moments: 'chunks/moments.js' };
+  var _chunkP = {}, _chunkOk = {};
+
+  function chunkReady(name){ return !!_chunkOk[name]; }
+
+  function loadChunk(name){
+    if(_chunkOk[name]) return Promise.resolve();
+    /* 全量单文件（测试/排障用 index.full.html）里模块已内联，直接视为就绪 */
+    if(typeof window !== 'undefined' && window.__JW_INLINE_CHUNKS && window.__JW_INLINE_CHUNKS[name]){
+      _chunkOk[name] = true;
+      return Promise.resolve();
+    }
+    if(_chunkP[name]) return _chunkP[name];
+    var url = JW_CHUNKS[name];
+    if(!url) return Promise.reject(new Error('unknown chunk'));
+    _chunkP[name] = new Promise(function(resolve, reject){
+      var s = document.createElement('script');
+      s.src = url;
+      s.async = true;
+      s.onload = function(){
+        _chunkOk[name] = true;
+        resolve();
+      };
+      s.onerror = function(){
+        delete _chunkP[name];
+        if(s.parentNode) s.parentNode.removeChild(s);
+        reject(new Error('chunk ' + name + ' 加载失败'));
+      };
+      document.head.appendChild(s);
+    });
+    return _chunkP[name];
+  }
+
+  function withChunk(name, fn){
+    /* 已就绪（真加载完 / 全量单文件内联）时同步执行，避免多一拍微任务延迟交互反馈 */
+    if(_chunkOk[name] || (typeof window !== 'undefined' && window.__JW_INLINE_CHUNKS && window.__JW_INLINE_CHUNKS[name])){
+      _chunkOk[name] = true;
+      try{ return Promise.resolve(fn()); }catch(e){ return Promise.reject(e); }
+    }
+    return loadChunk(name).then(function(){ return fn(); });
+  }
+
+  /* 朋友圈模块的占位：chunk 没加载前主流程调用它们不报错、不做事。
+     chunk 加载后全局同名函数被覆盖，后续调用自动走真实现。 */
+  function renderMomentHead(){}
+  function loadMomentList(){ return Promise.resolve(); }
+  function refreshMomentDot(){}
+  function closeCommentBar(){}
 
   function loadStarTags(){
     S.starred = loadJSON('jw_starred', {}) || {};
@@ -4217,6 +4341,208 @@ try{
   }
 
 /* =====================================================================
+   果冻微信 · RT
+   Supabase Realtime（postgres_changes over WebSocket）极简客户端
+   ---------------------------------------------------------------------
+   为什么不用 supabase-js：整个应用是离线优先的单文件 PWA，再引一个 ~120KB
+   的 SDK 只为一条 WebSocket 不值当。这里按 Phoenix v2 协议手写最小实现：
+     · 连接 wss://<ref>.supabase.co/realtime/v1/websocket?apikey=..&vsn=1.0.0
+     · phx_join 带 config.postgres_changes（服务端按 RLS 过滤行）+ access_token
+     · 25s 心跳 + 看门狗；断线指数退避重连（1s→20s）
+     · 连接失败/断开时上层轮询自动恢复快节奏（rtJoined() 变 false）
+   只订阅两张表：
+     · messages             (INSERT 新消息、UPDATE 撤回)
+     · conversation_members (UPDATE 对方已读/输入中)
+   message_reactions 开了 RLS 但没有直读策略（只能走 definer 函数），
+   所以表情回应继续由 chat_side_state 轮询兜底，不走 Realtime。
+   ===================================================================== */
+
+  var RT = {
+    want: false,        /* 登录后置 true，退出登录置 false */
+    ws: null,
+    ref: 0,
+    joined: false,
+    hb: 0,
+    retry: 0,
+    retryT: 0,
+    lastAck: 0,
+    topic: 'realtime:jelly'
+  };
+
+  /* 上层轮询用这个判断要不要放慢节奏：只有「真连上了」才算在线 */
+  function rtJoined(){ return !!(RT.want && RT.joined && RT.ws); }
+
+  function rtEnabled(){
+    return typeof WebSocket !== 'undefined' && !!(S.sess && S.sess.user && S.sess.user.id);
+  }
+
+  function rtClearTimers(){
+    if(RT.hb){ clearInterval(RT.hb); RT.hb = 0; }
+    if(RT.retryT){ clearTimeout(RT.retryT); RT.retryT = 0; }
+  }
+
+  function rtTeardown(){
+    rtClearTimers();
+    var ws = RT.ws;
+    RT.ws = null; RT.joined = false;
+    if(ws){
+      ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
+      try{ ws.close(); }catch(e){}
+    }
+  }
+
+  function rtStop(){
+    RT.want = false; RT.retry = 0;
+    rtTeardown();
+  }
+
+  function rtStart(){
+    if(RT.want && (RT.ws || RT.retryT)) return;
+    RT.want = true; RT.retry = 0;
+    rtConnect();
+  }
+
+  function rtScheduleRetry(){
+    if(!RT.want || RT.retryT) return;
+    var d = Math.min(20000, 1000 * Math.pow(2, RT.retry));
+    RT.retry = Math.min(RT.retry + 1, 5);
+    RT.retryT = setTimeout(function(){ RT.retryT = 0; rtConnect(); }, d);
+  }
+
+  /* 注意：当前 Realtime 网关只认「对象形」Phoenix 帧（{topic,event,payload,ref}），
+     发数组形 [join_ref,ref,topic,event,payload] 会被直接掐断连接（实测 1005）。 */
+  function rtSend(obj){
+    try{
+      if(RT.ws && RT.ws.readyState === 1){ RT.ws.send(JSON.stringify(obj)); return true; }
+    }catch(e){}
+    return false;
+  }
+
+  function rtFail(ws){
+    if(RT.ws !== ws) return;
+    rtTeardown();
+    if(typeof rtOnStatus === 'function'){ try{ rtOnStatus(false); }catch(e){} }
+    rtScheduleRetry();
+  }
+
+  /* 主动重建连接：token 快过期要换新 token 重新 join（RLS 判的是 join 时的 JWT） */
+  function rtReconnect(){
+    if(!RT.want) return;
+    rtTeardown();
+    if(RT.retryT){ clearTimeout(RT.retryT); RT.retryT = 0; }
+    rtConnect();
+  }
+
+  /* 网络恢复 / 回到前台时调用：已连着且心跳正常就不动，否则立刻重连 */
+  function rtResume(){
+    if(!RT.want) return;
+    var expSoon = !!(S.sess && S.sess.exp && S.sess.exp * 1000 - Date.now() < 120000);
+    if(rtJoined() && !expSoon && Date.now() - RT.lastAck < 60000) return;
+    RT.retry = 0;
+    rtReconnect();
+  }
+
+  function rtConnect(){
+    if(!RT.want || RT.ws || !rtEnabled()) return;
+    var ws;
+    try{
+      var url = String(SUPA.url).replace(/^http/i, 'ws').replace(/\/+$/, '') +
+        '/realtime/v1/websocket?apikey=' + encodeURIComponent(SUPA.key) + '&vsn=1.0.0';
+      ws = new WebSocket(url);
+    }catch(e){ rtScheduleRetry(); return; }
+    RT.ws = ws;
+
+    ws.onopen = function(){
+      if(RT.ws !== ws) return;
+      ensureToken().then(function(tok){
+        if(RT.ws !== ws) return;
+        RT.lastAck = Date.now();
+        var joinRef = String(++RT.ref);
+        var cfg = {
+          config: {
+            broadcast: { ack: false, self: false },
+            presence: { key: '' },
+            postgres_changes: [
+              { event: '*', schema: 'public', table: 'messages' },
+              { event: 'UPDATE', schema: 'public', table: 'conversation_members' }
+            ],
+            private: false
+          },
+          access_token: tok
+        };
+        rtSend({ topic: RT.topic, event: 'phx_join', payload: cfg, ref: joinRef, join_ref: joinRef });
+      }).catch(function(){
+        rtFail(ws);
+      });
+    };
+
+    ws.onmessage = function(ev){
+      if(RT.ws !== ws) return;
+      RT.lastAck = Date.now();
+      rtHandle(ev.data);
+    };
+
+    ws.onclose = function(){
+      if(RT.ws !== ws) return;
+      rtFail(ws);
+    };
+
+    ws.onerror = function(){
+      try{ ws.close(); }catch(e){}
+    };
+  }
+
+  function rtHandle(raw){
+    var msg; try{ msg = JSON.parse(raw); }catch(e){ return; }
+    var topic, event, payload;
+    if(Object.prototype.toString.call(msg) === '[object Array]'){
+      topic = msg[2]; event = msg[3]; payload = msg[4];
+    }else if(msg && typeof msg === 'object'){
+      topic = msg.topic; event = msg.event; payload = msg.payload;
+    }else{
+      return;
+    }
+
+    if(event === 'phx_reply'){
+      if(topic === 'phoenix'){ RT.lastAck = Date.now(); return; }
+      if(topic !== RT.topic) return;
+      if(payload && payload.status === 'ok'){
+        if(!RT.joined){
+          RT.joined = true; RT.retry = 0; RT.lastAck = Date.now();
+          if(RT.hb){ clearInterval(RT.hb); }
+          RT.hb = setInterval(rtBeat, 25000);
+          if(typeof rtOnStatus === 'function'){ try{ rtOnStatus(true); }catch(e){} }
+        }
+      }else{
+        var ws0 = RT.ws;
+        rtFail(ws0);
+      }
+      return;
+    }
+
+    if(event === 'phx_error' || event === 'phx_close'){
+      if(topic === RT.topic) rtFail(RT.ws);
+      return;
+    }
+
+    if(event === 'postgres_changes'){
+      var d = payload && payload.data;
+      if(d && typeof rtOnChange === 'function'){
+        try{ rtOnChange(d); }catch(e){ try{ console.warn('[rt]', e && e.message); }catch(_){} }
+      }
+    }
+  }
+
+  function rtBeat(){
+    if(!RT.ws || !RT.joined) return;
+    /* 看门狗：35s 没收到任何回包（含心跳回包）→ 认为是半开连接，主动重建 */
+    if(Date.now() - RT.lastAck > 35000){ rtReconnect(); return; }
+    rtSend({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: 'hb' + (++RT.ref) });
+    /* token 剩余不足 2 分钟就换一条新连接重新认证，避免 JWT 过期后静默收不到事件 */
+    if(S.sess && S.sess.exp && S.sess.exp * 1000 - Date.now() < 120000) rtReconnect();
+  }
+
+/* =====================================================================
    果冻微信 · LOGIC —— 纯逻辑层
    时间分档、会话命名与预览、首字母分组、提及解析、图片地址解析、撤回判定
 
@@ -5581,10 +5907,33 @@ function refPayload(text, reply){
      阈值 40px 判定展开或回弹；横竖向以 8px 先到者判定，竖向直接让位给列表滚动。
      滑过的行 350ms 内吞掉 click，避免「滑完顺手点开了会话」。 */
   var SW_REVEAL = 129; /* 两个 58px 按钮内边距/间隙的总宽，与 CSS 对齐 */
+  /* A 档性能：行上平时只挂 passive 的 touchstart / touchmove（探方向）。
+     只有判定为横向滑动后才临时挂一个非 passive 的 touchmove 去 preventDefault，
+     松手/取消即摘掉 —— 90% 的竖向滚动不再被非 passive 监听拖慢。 */
   function bindSwipe(row, cid){
     var sx = 0, sy = 0, base = 0, horiz = null;
     function apply(off){
       row.style.transform = 'translateX(' + off + 'px)';
+    }
+    function swMove(e){
+      if(horiz !== 'h' || !e.touches || !e.touches.length) return;
+      var mx = e.touches[0].clientX - sx;
+      /* 横滑时别让页面跟着滚 */
+      if(e.cancelable) e.preventDefault();
+      var off = base + mx;
+      if(off > 0) off = off > 8 ? off * 0.3 : 0; /* 右滑：没有操作，只给一点阻尼手感 */
+      if(off < -SW_REVEAL) off = -(SW_REVEAL + (Math.abs(off) - SW_REVEAL) * 0.3); /* 超出阻尼 */
+      apply(off);
+    }
+    function attachMove(){
+      if(row._swB) return;
+      row._swB = true;
+      row.addEventListener('touchmove', swMove, { passive: false });
+    }
+    function detachMove(){
+      if(!row._swB) return;
+      row._swB = false;
+      row.removeEventListener('touchmove', swMove);
     }
     row.addEventListener('touchstart', function(e){
       if(!e.touches || !e.touches.length) return;
@@ -5592,25 +5941,21 @@ function refPayload(text, reply){
       base = swipeOpenRow === row ? -SW_REVEAL : 0;
       horiz = null;
     }, { passive: true });
+    /* 探方向：passive。判定为横滑后才切换到非 passive 处理器 */
     row.addEventListener('touchmove', function(e){
-      if(!e.touches || !e.touches.length) return;
+      if(horiz !== null || !e.touches || !e.touches.length) return;
       var mx = e.touches[0].clientX - sx, my = e.touches[0].clientY - sy;
-      if(horiz === null){
-        if(Math.abs(mx) < 8 && Math.abs(my) < 8) return;
-        horiz = Math.abs(mx) > Math.abs(my) ? 'h' : 'v';
-        if(horiz === 'h'){
-          if(swipeOpenRow && swipeOpenRow !== row) closeSwipe(swipeOpenRow);
-          row.classList.add('swiping');
-        }
+      if(Math.abs(mx) < 8 && Math.abs(my) < 8) return;
+      horiz = Math.abs(mx) > Math.abs(my) ? 'h' : 'v';
+      if(horiz === 'h'){
+        if(swipeOpenRow && swipeOpenRow !== row) closeSwipe(swipeOpenRow);
+        row.classList.add('swiping');
+        attachMove();
+        swMove(e);   /* 判定为横滑的这一帧就生效，不等下一次 move */
       }
-      if(horiz !== 'h') return;
-      e.preventDefault(); /* 横滑时别让页面跟着滚 */
-      var off = base + mx;
-      if(off > 0) off = off > 8 ? off * 0.3 : 0; /* 右滑：没有操作，只给一点阻尼手感 */
-      if(off < -SW_REVEAL) off = -(SW_REVEAL + (Math.abs(off) - SW_REVEAL) * 0.3); /* 超出阻尼 */
-      apply(off);
-    }, { passive: false });
+    }, { passive: true });
     function finish(){
+      detachMove();
       if(horiz !== 'h'){ horiz = null; return; }
       horiz = null;
       row.classList.remove('swiping');
@@ -6068,6 +6413,8 @@ function refPayload(text, reply){
     if(c.rows.length > CACHE_ROWS){
       c.rows.splice(0, c.rows.length - CACHE_ROWS).forEach(function(r){ if(r.id) delete c.seen[r.id]; });
     }
+    /* A 档：会话消息合并 600ms 落一份本地快照，冷启动进会话可先秒开 */
+    if(typeof snapMsgSchedule === 'function') snapMsgSchedule(cid);
   }
 
   /* 用缓存同步渲染（不碰网络，无「加载中」） */
@@ -6428,6 +6775,37 @@ function refPayload(text, reply){
       if(n.parentNode) n.parentNode.removeChild(n);
       removed++;
     }
+    return removed;
+  }
+
+  /* C 档窗口化 · 底部裁剪：用户停在会话底部不停收到新消息时，DOM 只增不减
+     （trimMsgsIfNeeded 只在往上翻页时从底部裁）。这里在「人在底部」时从顶部裁掉
+     最老的消息，让节点数有上限；被裁的都是服务器已有的历史，滑回顶部时
+     loadEarlier 会按当前最早可见 id 再拉回来。
+     只在离底 90px 内触发，裁完把 scrollTop 钉回底部，视觉上不跳。 */
+  function trimMsgsAtBottom(){
+    if(!msgsBox || !S.cur) return 0;
+    var body = chatBody();
+    if(!body) return 0;
+    if(body.scrollHeight - body.scrollTop - body.clientHeight > 90) return 0; /* 不在底部不动 */
+    var nodes = msgsBox.querySelectorAll('.msg[data-id]');
+    if(nodes.length <= MSG_DOM_MAX) return 0;
+    var drop = nodes.length - MSG_DOM_KEEP, removed = 0;
+    for(var i = 0; i < nodes.length && removed < drop; i++){
+      var n = nodes[i], mid = Number(n.dataset.id || 0);
+      if(!mid) continue;
+      if(n.classList.contains('pending') || n.classList.contains('failed')) continue;
+      delete S.ids[mid];
+      if(n.parentNode) n.parentNode.removeChild(n);
+      removed++;
+    }
+    if(!removed) return 0;
+    /* 顶部可能留下孤零零的时间分割条，顺手清掉 */
+    while(msgsBox.firstChild && msgsBox.firstChild.className === 'time') msgsBox.removeChild(msgsBox.firstChild);
+    /* 顶部裁掉后内容变短，用户本来在底部：重新钉到底，避免视野上移 */
+    body.scrollTop = body.scrollHeight;
+    /* 被裁的是更早的历史 → 允许滑到顶时按最早 id 重新拉回 */
+    if(S.earlierDone) S.earlierDone = false;
     return removed;
   }
 
@@ -7776,52 +8154,7 @@ function refPayload(text, reply){
 
   var vvFit = function(){};
 
-  /* =====================================================================
-     朋友圈（P3）
-     ---------------------------------------------------------------------
-     渲染只做「把 S.moments 变成 DOM」，点赞 / 评论 / 删除的流程在 app.js。
-     局部更新走 paintMomentBox()，不整条重建 —— 否则刚点完赞那一下
-     图片会全部重新 decode，肉眼可见地闪一下。
-     ===================================================================== */
-
-  function renderMomentHead(){
-    var me = S.momentAuthor;
-    var title = me ? (S.momentSelf ? '我的相册' : (me.nickname || '朋友圈')) : '朋友圈';
-    var t = $('#momentTitle'); if(t) t.textContent = title;
-    var nick = $('#momentCoverNick');
-    if(nick) nick.textContent = me ? (me.nickname || '') : (S.me.nickname || '我的萌将');
-    var ava = $('#momentCoverAva');
-    if(ava){
-      ava.removeAttribute('src');
-      ava.setAttribute('data-k', pickKey(me ? me.avatar : S.me.avatar));
-    }
-
-    /* 封面：时间线和「我的相册」用的都是**我自己的**封面（那就是我的朋友圈封面），
-       只有看别人的相册时拿不到对方的 cover（list_moments 不返回作者的 cover），
-       继续用渐变 —— 为此专门再发一次请求不值。 */
-    var cover = $('#momentCover');
-    if(cover){
-      var url = (!me || S.momentSelf) ? (S.momentCover || '') : '';
-      if(url){
-        cover.classList.add('has-img');
-        cover.style.backgroundImage = 'linear-gradient(#0000,#0000), url("' + url + '")';
-      }else{
-        cover.classList.remove('has-img');
-        cover.style.backgroundImage = '';
-      }
-      cover.classList.toggle('mine', !!S.momentSelf);
-    }
-
-    fillImgIn($('#momentCover'));
-    /* 发动态是「我」的动作：只有「看别人的相册」才把相机藏起来。
-       自己的相册（S.momentSelf）当然要能继续发。 */
-    var cam = $('#btnMomentPost');
-    if(cam) cam.style.display = (me && !S.momentSelf) ? 'none' : 'block';
-    /* 空态文案跟着场景走：别人的相册空了不是「发第一条吧」 */
-    var et = $('#momentEmpty .mtitle'), es = $('#momentEmpty .msub');
-    if(et) et.textContent = me ? (S.momentSelf ? '相册还是空的' : 'TA 还没发过动态') : '还没有动态';
-    if(es) es.textContent = me ? (S.momentSelf ? '点右上角相机，发第一条吧' : '过段时间再来看看') : '点右上角相机，发第一条吧';
-  }
+  
 
   /* 「发现」页朋友圈/互动入口 + tabbar 发现图标上的红点。
      朋友圈 cell = 好友新动态条数；「赞与互动」cell = 别人赞/评论我的动态的未读数。
@@ -7849,385 +8182,7 @@ function refPayload(text, reply){
     }
   }
 
-  /* 赞与互动列表（P3-4）：谁赞了 / 评论了我的哪条动态。
-     点一行 → 打开那条动态的详情（openMomentDetail 会自己拉最新数据）。 */
-  function renderMFeed(){
-    var body = $('#mfeedBody');
-    if(!body) return;
-    body.innerHTML = '';
-    if(S.noMomentFeed){
-      body.innerHTML = '<div class="empty" style="display:flex"><div class="eico">🚧</div>' +
-        '<div class="etitle">还没开通</div>' +
-        '<div class="esub">互动消息要等 p3d 迁移执行后才能用<br>（控制台跑一下 supabase_migration_p3d_moment_feed.sql）</div></div>';
-      return;
-    }
-    var rows = S.momentFeed || [];
-    if(!rows.length){
-      body.innerHTML = '<div class="empty" style="display:flex"><div class="eico">💬</div>' +
-        '<div class="etitle">还没有互动</div>' +
-        '<div class="esub">有人赞或评论你的动态时，这里会冒出来</div></div>';
-      return;
-    }
-    rows.forEach(function(r){
-      var it = el('div', 'fitem');
-      it.setAttribute('role', 'button');
-      var ava = el('div', 'fava');
-      try{ ava.appendChild(avaImg(r.actor_avatar || 'ava_cat')); }catch(e){ ava.textContent = '🙂'; }
-      var mid = el('div', 'fmid');
-      var line = el('div', 'fline');
-      var nmS = el('span', 'fnm', (r.actor_nick || '果冻用户'));
-      /* 三种情况要分开说人话：
-         · 赞 → 赞了你的动态
-         · 回复（reply_to 是我，且动态不是我发的）→ 回复了你
-         · 其余评论（动态是我发的）→ 评论了你的动态 */
-      var act = r.item_kind === 'like' ? ' 赞了你的动态'
-              : (r.reply_me ? ' 回复了你' : ' 评论了你的动态');
-      var actS = el('span', 'fact', act);
-      line.appendChild(nmS); line.appendChild(actS);
-      mid.appendChild(line);
-      if(r.item_kind === 'comment' && r.content){
-        /* 回复我的时候 reply_to 就是我自己，再写「回复 我」很奇怪，只留内容 */
-        var pre = (r.reply_to_nick && !r.reply_me) ? ('回复 ' + r.reply_to_nick + '：') : '';
-        var q = el('div', 'fquote', pre + r.content);
-        mid.appendChild(q);
-      }
-      if(r.moment_excerpt){
-        var exc = el('div', 'fexc', r.moment_excerpt);
-        mid.appendChild(exc);
-      }
-      var t = el('div', 'ft', fmtListTime(r.created_at));
-      it.appendChild(ava); it.appendChild(mid); it.appendChild(t);
-      it.addEventListener('click', function(){
-        if(r.moment_id != null) openMomentDetail({ id: r.moment_id });
-      });
-      body.appendChild(it);
-    });
-    /* 互动列表的头像走 avaImg() → <img data-k>，靠 fillImgIn 才能拿到 src。
-       这里原来漏了这一步，于是每一行左边都是一个 40×40 的空白框
-       （后端 list_moment_feed 的 actor_avatar 一直有值，是前端没填）。 */
-    fillImgIn(body);
-  }
-
-  function momentNode(m){
-    var post = el('div', 'post');
-    post.dataset.mid = m.id;
-
-    var img = avaImg(m.avatar);
-    img.className = 'a';
-    /* FR-1120 双击头像快速点赞/取消（300ms 内双击由 dblclick 天然区分单击跳详情） */
-    img.addEventListener('dblclick', function(e){
-      e.stopPropagation();
-      img.classList.remove('pulsing');
-      /* 强制重排让动画能连续触发 */
-      void img.offsetWidth;
-      img.classList.add('pulsing');
-      haptic(10);
-      doLikeMoment(m, post);
-    });
-    post.appendChild(img);
-
-    var pbody = el('div', 'pbody');
-
-    var nm = el('div', 'pname', m.nickname);
-    nm.addEventListener('click', function(){
-      /* 点自己的名字 = 进自己的相册（微信同款），点别人的进对方相册 */
-      if(m.mine) return openMyAlbum();
-      openMomentsOf(m.author_id, m.nickname, m.avatar);
-    });
-    pbody.appendChild(nm);
-
-    if(m.content) pbody.appendChild(el('div', 'ptext', m.content));
-
-    /* m.images 兜底：互动列表点进详情时只带 {id}，完整数据靠 getMoment 回填 */
-    if((m.images || []).length){
-      var g = el('div', momentGridClass(m.images.length));
-      (m.images || []).forEach(function(u, i){
-        var cell = el('div');
-        /* FR-1122 视频动态：images 数组里的 JSON 项 {"url","dur"} 是视频格 */
-        var vd = parseMomentVideo(u);
-        if(vd && vd.url){
-          var v = document.createElement('video');
-          v.src = vd.url;
-          v.muted = true;
-          v.loop = true;
-          v.autoplay = true;
-          v.playsInline = true;
-          v.setAttribute('muted', '');
-          v.setAttribute('autoplay', '');
-          v.setAttribute('loop', '');
-          v.setAttribute('playsinline', '');
-          v.className = 'vthumb';
-          var badge = el('span', 'vdur', (vd.dur ? fmtMomentDur(vd.dur) + ' ' : '') + '▶');
-          cell.appendChild(v);
-          cell.appendChild(badge);
-          v.addEventListener('click', function(ev){
-            ev.stopPropagation();
-            openMomentVideo(vd.url);
-          });
-        }else{
-          var im = document.createElement('img');
-          im.src = u; im.alt = ''; im.loading = 'lazy';
-          im.addEventListener('click', function(){ openViewer(m.images, i); });
-          cell.appendChild(im);
-        }
-        g.appendChild(cell);
-      });
-      pbody.appendChild(g);
-    }
-
-    if(m.location) pbody.appendChild(el('div', 'ploc', '📍 ' + m.location));
-
-    var acts = el('div', 'pacts');
-    acts.appendChild(el('span', 'ptime', fmtMomentTime(m.created_at)));
-
-    var like = el('span', 'plike');
-    like.setAttribute('role', 'button');
-    like.addEventListener('click', function(){ doLikeMoment(m, post); });
-    acts.appendChild(like);
-
-    var cm = el('span', 'pcm', '💬 评论');
-    cm.setAttribute('role', 'button');
-    /* 第四参是滚动锚点：点「评论」以整条动态为准，键盘弹起时把它顶到输入条上方 */
-    cm.addEventListener('click', function(){ openCommentBar(m.id, null, null, '', post); });
-    acts.appendChild(cm);
-
-    pbody.appendChild(acts);
-    post.appendChild(pbody);
-
-    /* 点正文空白进详情（微信同款）。
-       用事件委托而不是给每个子元素单独绑：头像/名字/九宫格/操作条/评论区
-       都有自己的点击处理，冒泡上来必须排除掉，否则点个图会顺带跳进详情。 */
-    pbody.addEventListener('click', function(e){
-      var tg = e.target;
-      if(tg && tg.closest && tg.closest('.pname,.pgrid,.pacts,.pbox')) return;
-      /* 详情页里再点正文不该再进一次详情（否则评论输入条会跟着重开） */
-      if(S.screen === 'momentdetail') return;
-      openMomentDetail(m);
-    });
-
-    paintMomentBox(post, m);
-
-    /* 只有自己的动态才有长按菜单（删除）；别人的不绑，避免长按什么都没发生还以为卡住 */
-    if(m.mine){
-      bindLongPress(post, function(){
-        openSheet([{ label: '删除这条动态', danger: true, fn: function(){ confirmDeleteMoment(m); } }]);
-      });
-    }
-    return post;
-  }
-
-  /* 只重画点赞 / 评论区 + 赞按钮状态 */
-  function paintMomentBox(node, m){
-    if(!node) return;
-    var pbody = node.querySelector('.pbody'); if(!pbody) return;
-
-    var box = pbody.querySelector('.pbox');
-    if(box) box.innerHTML = '';
-
-    /* likes/comments 兜底：互动列表点进详情时只带 {id}，完整数据靠 getMoment 回填 */
-    var hasLike = (m.likes || []).length > 0;
-    var hasCm = (m.comments || []).length > 0;
-
-    if(!hasLike && !hasCm){
-      if(box) box.remove();
-    }else{
-      if(!box){ box = el('div', 'pbox'); pbody.appendChild(box); }
-
-      if(hasLike){
-        var lk = el('div', 'lkrow');
-        lk.appendChild(el('span', 'who', '❤️'));
-        (m.likes || []).forEach(function(l, i){
-          lk.appendChild(el('span', 'who', l.nickname));
-          if(i < m.likes.length - 1) lk.appendChild(el('span', '', '、'));
-        });
-        box.appendChild(lk);
-      }
-
-      if(hasLike && hasCm) box.appendChild(el('div', 'pdiv'));
-
-      (m.comments || []).forEach(function(c){
-        var row = el('div', 'cmrow' + (c.mine ? ' mine' : ''));
-        row.appendChild(el('span', 'who', c.nickname));
-        /* 二级回复才显示「回复 谁」；一级评论不带，和微信一致 */
-        if(c.parent_id && c.reply_nick){
-          row.appendChild(el('span', 'rep', ' 回复 '));
-          row.appendChild(el('span', 'who', c.reply_nick));
-        }
-        row.appendChild(el('span', '', '：' + c.content));
-
-        row.addEventListener('click', function(){
-          /* 点评论 = 回复他；回复落在同一父级下，保证永远只有两层。
-             锚点用这一行：滚到能看见「我回的是哪句话」的位置 */
-          openCommentBar(m.id, c.parent_id || c.id, c.user_id, c.nickname, row);
-        });
-        var canDel = c.mine || m.mine;
-        if(canDel){
-          bindLongPress(row, function(){
-            openSheet([{ label: '删除这条评论', danger: true, fn: function(){ doDeleteComment(m, c); } }]);
-          });
-        }
-        box.appendChild(row);
-      });
-    }
-
-    var like = node.querySelector('.plike');
-    if(like){
-      like.textContent = m.liked ? '❤️ 已赞' : '♡ 赞';
-      like.classList.toggle('on', m.liked);
-    }
-  }
-
-  /* rows 只在「追加」时传：不传就是整页重绘。
-     早先这里对 S.moments 全量循环却不区分 reset，加载更多会把已经渲染过的
-     前 10 条再 append 一遍，DOM 变成 10 + 11 = 21 条（测试抓到的）。 */
-  function renderMoments(reset, rows){
-    var list = $('#momentList'); if(!list) return;
-    var skel = $('#momentSkel'), empty = $('#momentEmpty'), more = $('#momentMore');
-    if(skel) skel.style.display = 'none';
-    if(reset) list.innerHTML = '';
-    (rows || S.moments).forEach(function(m){ list.appendChild(momentNode(m)); });
-    if(empty) empty.style.display = S.moments.length ? 'none' : 'block';
-    if(more) more.style.display = (S.moments.length && S.momentMore) ? 'block' : 'none';
-    fillImgIn(list);
-  }
-
-  function momentSkeleton(on){
-    var skel = $('#momentSkel'), empty = $('#momentEmpty'), more = $('#momentMore');
-    if(skel) skel.style.display = on ? 'block' : 'none';
-    if(on){
-      if(empty) empty.style.display = 'none';
-      if(more) more.style.display = 'none';
-    }
-  }
-
-  /* 迁移没跑 / 请求失败时的兜底：给一句人话，不要白屏 */
-  function momentError(msg){
-    var list = $('#momentList');
-    momentSkeleton(false);
-    if(!list) return;
-    list.innerHTML = '';
-    var box = el('div', 'mempty');
-    box.appendChild(el('div', 'memoji', '🫧'));
-    box.appendChild(el('div', 'mtitle', msg || '朋友圈暂时打不开'));
-    box.appendChild(el('div', 'msub', '稍后下拉刷新试试'));
-    list.appendChild(box);
-  }
-
-  /* ---------------- 发布页 ---------------- */
-  function renderMpPics(){
-    var box = $('#mpPics'); if(!box) return;
-    box.innerHTML = '';
-    var d = S.mp || {};
-    var pics = d.pics || [];
-    var vid = d.vid;
-
-    pics.forEach(function(p, i){
-      var cell = el('div', 'mpcell filled');
-      var im = document.createElement('img');
-      im.src = p.url; im.alt = '';
-      cell.appendChild(im);
-      var del = el('div', 'del', '✕');
-      del.addEventListener('click', function(e){
-        e.stopPropagation();
-        pics.splice(i, 1);
-        renderMpPics();
-      });
-      cell.appendChild(del);
-      box.appendChild(cell);
-    });
-
-    /* FR-1122 视频格：一条动态最多 1 个视频，占一个格子 */
-    if(vid && vid.url){
-      var vcell = el('div', 'mpcell filled');
-      var v = document.createElement('video');
-      v.src = vid.url;
-      v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true;
-      v.setAttribute('muted', ''); v.setAttribute('autoplay', '');
-      v.setAttribute('loop', ''); v.setAttribute('playsinline', '');
-      v.className = 'vthumb';
-      vcell.appendChild(v);
-      vcell.appendChild(el('span', 'vdur', (vid.dur ? fmtMomentDur(vid.dur) + ' ' : '') + '▶'));
-      var vdel = el('div', 'del', '✕');
-      vdel.addEventListener('click', function(e){
-        e.stopPropagation();
-        if(S.mp) S.mp.vid = null;
-        renderMpPics();
-      });
-      vcell.appendChild(vdel);
-      box.appendChild(vcell);
-    }
-
-    if(pics.length < PIC_MAX && !vid){
-      var add = el('div', 'mpcell', '＋');
-      add.setAttribute('role', 'button');
-      add.addEventListener('click', function(){ var f = $('#mpFile'); if(f) f.click(); });
-      box.appendChild(add);
-    }
-  }
-
-  function renderMpMeta(){
-    var d = S.mp || {};
-    var c = $('#mpCount'); if(c) c.textContent = String((d.text || '').length);
-    var v = $('#mpVisVal');
-    if(v) v.textContent = momentVisLabel(d.visibility || 'public', (d.allow || []).length);
-    var l = $('#mpLocVal'); if(l) l.textContent = d.location || '不显示';
-  }
-
-  /* ---------------- 选择可见联系人 ---------------- */
-  function renderMvList(){
-    var box = $('#mvList'); if(!box) return;
-    box.innerHTML = '';
-    var d = S.mp || {};
-    var t = $('#mvTitle');
-    if(t) t.textContent = (d.visibility === 'deny') ? '不给谁看' : '选择可见的人';
-
-    if(!S.friends.length){
-      var e = el('div', 'mempty');
-      e.appendChild(el('div', 'memoji', '🫥'));
-      e.appendChild(el('div', 'mtitle', '还没有好友'));
-      e.appendChild(el('div', 'msub', '先去通讯录加几个朋友'));
-      box.appendChild(e);
-      return;
-    }
-
-    S.friends.forEach(function(f){
-      var on = (d.allow || []).indexOf(f.user_id) > -1;
-      var row = el('div', 'vrow' + (on ? ' on' : ''));
-      row.appendChild(el('div', 'ck', on ? '✓' : ''));
-      var ava = el('div', 'ava'); ava.appendChild(avaImg(f.avatar));
-      row.appendChild(ava);
-      row.appendChild(el('div', 'vm', f.remark || f.nickname || '好友'));
-      row.addEventListener('click', function(){
-        var arr = d.allow || (d.allow = []);
-        var i = arr.indexOf(f.user_id);
-        if(i > -1) arr.splice(i, 1); else arr.push(f.user_id);
-        renderMvList();
-      });
-      box.appendChild(row);
-    });
-    fillImgIn(box);
-  }
-
-  /* ---------------- 动态详情（P3-2） ----------------
-     复用 momentNode 渲染那一条，只是包一层 .detail：
-     正文不再截断、评论区展开。评论输入条还是全局那一个 #mCbar。 */
-  function renderMomentDetail(m){
-    var box = $('#mdBody'); if(!box) return;
-    box.innerHTML = '';
-    if(!m){
-      var e = el('div', 'mempty');
-      e.appendChild(el('div', 'memoji', '🫥'));
-      e.appendChild(el('div', 'mtitle', '这条动态看不到了'));
-      e.appendChild(el('div', 'msub', '可能被删掉，或者对方改了可见范围'));
-      box.appendChild(e);
-      return;
-    }
-    var node = momentNode(m);
-    node.classList.add('detail');
-    box.appendChild(node);
-    fillImgIn(box);
-    var b = $('#mdBody'); if(b) b.scrollTop = 0;
-  }
+  
 
   /* ---------------- 设置页（P3-2 / P3-4） ---------------- */
   function renderSettings(){
@@ -9312,7 +9267,8 @@ function renderIdxBar(){
     function ixMove(ev){
       var t = ev.touches && ev.touches[0];
       if(!t) return;
-      ev.preventDefault();  /* 滑索引条时别让页面跟着滚 */
+      /* 滚动阻止交给 CSS touch-action:none（.ixbar），这里保持 passive，
+         不再用 preventDefault 挡住合成线程 */
       var n = document.elementFromPoint(t.clientX, t.clientY);
       var x = n && n.closest ? n.closest('.ix') : null;
       if(!x) return;
@@ -9327,8 +9283,8 @@ function renderIdxBar(){
       if(g && g.scrollIntoView) g.scrollIntoView({ block: 'start' });
       showIdxPop(t);
     }
-    bar.addEventListener('touchstart', ixMove, { passive: false });
-    bar.addEventListener('touchmove', ixMove, { passive: false });
+    bar.addEventListener('touchstart', ixMove, { passive: true });
+    bar.addEventListener('touchmove', ixMove, { passive: true });
     bar.addEventListener('touchend', ixEnd);
     bar.addEventListener('touchcancel', ixEnd);
   }
@@ -10226,6 +10182,24 @@ function closeMomentVideo(){
     if(atBtn) atBtn.style.display = isGroup ? '' : 'none';
     /* 命中内存缓存 → 同步渲染出来，用户立刻看到内容，不经过「加载中…」 */
     var cache = c && S.msgCache[c.id];
+    /* A 档本地快照：冷启动时内存缓存是空的，先用上次落盘的消息秒开，
+       后台 fetchMessages(false) 只补增量；快照按 uid+会话分 key，换账号不会串。 */
+    if((!cache || !cache.rows.length) && c && typeof snapMsgsGet === 'function'){
+      var snapRows = snapMsgsGet(c.id);
+      if(snapRows && snapRows.length){
+        cache = cacheOf(c.id);
+        cache.seen = {};
+        cache.rows = snapRows;
+        cache.lastId = 0;
+        snapRows.forEach(function(mm){
+          if(mm && mm.id){
+            cache.seen[mm.id] = 1;
+            if(Number(mm.id) > cache.lastId) cache.lastId = Number(mm.id);
+          }
+        });
+        cache.used = Date.now();
+      }
+    }
     var hit = !!(cache && cache.rows.length);
     if(!hit) msgsBox.innerHTML = '<div class="time">加载中…</div>';
     returnTo = 'chat';
@@ -11060,6 +11034,11 @@ function closeMomentVideo(){
     if(S.noSideState){ startReactPoll(); startPeerState(); return; }
     S.sideT = setInterval(function(){
       if(document.hidden || S.screen !== 'chatdetail' || !S.cur) return;
+      /* Realtime 在线时：对方已读/输入中由 conversation_members UPDATE 实时推送；
+         这里放慢到 12s 兜底，同时负责同步表情回应（该表无 RLS 直读策略，不能走 Realtime）。
+         连接一断 rtJoined() 立刻变 false，自动回到 3s 快节奏。 */
+      if(typeof rtJoined === 'function' && rtJoined() && Date.now() - (S.sidePollAt || 0) < 12000) return;
+      S.sidePollAt = Date.now();
       var cid = S.cur.id, direct = (S.cur.ctype !== 'group');
       fetchSideState(cid, direct).then(function(res){
         /* 降级那一刻同步返回 null：马上切到老两路，本轮不再处理 */
@@ -11082,7 +11061,18 @@ function closeMomentVideo(){
     stopChatPoll();
     S.chatT = setInterval(function(){
       if(document.hidden || S.screen !== 'chatdetail' || !S.cur) return;
-      fetchMessages(false).then(function(rows){ if(rows.length) markRead(); paintReadState(); }).catch(function(){});
+      /* Realtime 在线时，新消息由 WebSocket 推过来；轮询降为 14s 兜底（防漏事件）。
+         断线 / 连接失败时 rtJoined() 为 false，自动回到原来的 1.5s。 */
+      if(typeof rtJoined === 'function' && rtJoined() && Date.now() - (S.chatPollAt || 0) < 14000) return;
+      S.chatPollAt = Date.now();
+      fetchMessages(false).then(function(rows){
+        if(rows.length){
+          markRead();
+          /* 长时间挂着收到很多新消息时，按需裁剪最老的 DOM 节点（C 档窗口化） */
+          if(typeof trimMsgsAtBottom === 'function') trimMsgsAtBottom();
+        }
+        paintReadState();
+      }).catch(function(){});
     }, 1500);
     startSidePoll();
   }
@@ -11144,11 +11134,116 @@ function closeMomentVideo(){
     stopListPoll();
     S.listT = setInterval(function(){
       if(document.hidden || S.screen !== 'chats') return;
+      /* Realtime 推送新消息时会立刻刷新会话列表；这里只做 15s 兜底（非消息变更） */
+      if(typeof rtJoined === 'function' && rtJoined() && Date.now() - (S.listPollAt || 0) < 15000) return;
+      S.listPollAt = Date.now();
       loadConvs().then(renderConvs).catch(function(){});
     }, 3000);
   }
 
   function stopListPoll(){ if(S.listT){ clearInterval(S.listT); S.listT = 0; } }
+
+  /* ---------------- B 档：Realtime 事件接入 ----------------
+     rt.js 把 postgres_changes 推过来，这里把「行」接进现有的渲染/缓存/已读链路，
+     尽量复用原函数（addMsg / cachePut / markRead / paintReadState / syncRecalled），
+     避免另起一条渲染路径把幂等、拉黑、本地删除这些规则再实现一遍。
+     · messages INSERT             → 当前会话直接上屏；任何情况都刷新会话列表（未读/预览/提醒）
+     · messages UPDATE（撤回）     → 走 syncRecalled 同步缓存与气泡
+     · conversation_members UPDATE → 单聊对方已读/输入中即时刷新
+     任何情况下都保留轮询兜底：rtJoined() 为 false 时轮询恢复 1.5s/3s。 */
+  var rtConvT = 0, rtRecallT = 0;
+
+  function rtRefreshConvsSoon(){
+    if(rtConvT) return;
+    rtConvT = setTimeout(function(){
+      rtConvT = 0;
+      if(!S.sess || !S.sess.user) return;
+      loadConvs().then(renderConvs).catch(function(){});
+    }, 200);
+  }
+
+  function rtIngestMsg(m){
+    if(!m || !S.cur || !S.me) return;
+    var cid = S.cur.id;
+    if(String(m.conversation_id) !== String(cid)) return;
+    /* 拉黑过滤与 fetchMessages 同口径（拉黑前的历史不过滤由服务端游标天然区分） */
+    if(S.blockedList && S.blockedList.length && S.cur.ctype !== 'group'){
+      try{
+        if(typeof dropBlockedMsgs === 'function' && typeof blockMap === 'function'){
+          var kept = dropBlockedMsgs([m], blockMap(S.blockedList), true);
+          if(!kept || !kept.length) return;
+        }
+      }catch(e){}
+    }
+    if(m.id && S.ids[m.id]) return;
+    if(m.id && S.deletedIds && S.deletedIds[String(m.id)]) return;
+    var n = addMsg(m, true, false);
+    if(!n) return;
+    if(m.id){
+      S.ids[m.id] = 1;
+      if(Number(m.id) > S.lastId) S.lastId = Number(m.id);
+    }
+    if(m.created_at) S.lastAt = m.created_at;
+    cachePut(cid, m);
+    /* 在底部：自动滚到底并回已读；在翻历史：走悬浮条计数，不打断阅读 */
+    revealNewMessages(1);
+    if(isNearBottom()) markRead();
+    paintReadState();
+    if(typeof trimMsgsAtBottom === 'function') trimMsgsAtBottom();
+  }
+
+  function rtOnChange(d){
+    if(!d || !d.table) return;
+    if(d.table === 'messages'){
+      var rec = d.record || null;
+      if(d.type === 'INSERT' && rec){
+        if(S.screen === 'chatdetail' && S.cur && String(rec.conversation_id) === String(S.cur.id)){
+          rtIngestMsg(rec);
+        }
+        rtRefreshConvsSoon();
+      }else if(d.type === 'UPDATE' && rec){
+        /* 撤回：只关心 deleted_at 出现；同步走现成的 syncRecalled（更新缓存 + 气泡） */
+        if(rec.deleted_at){
+          var cid = rec.conversation_id;
+          if(rtRecallT) clearTimeout(rtRecallT);
+          rtRecallT = setTimeout(function(){
+            rtRecallT = 0;
+            if(cid) syncRecalled(cid).catch(function(){});
+          }, 60);
+        }
+        rtRefreshConvsSoon();
+      }
+      return;
+    }
+    if(d.table === 'conversation_members' && d.type === 'UPDATE'){
+      var r = d.record || null;
+      if(!r) return;
+      var myId = (S.me && S.me.id) || (S.sess && S.sess.user && S.sess.user.id) || '';
+      if(String(r.user_id) === String(myId)) return;
+      var cid2 = r.conversation_id;
+      if(S.cur && String(cid2) === String(S.cur.id) && S.cur.ctype !== 'group'){
+        S.peerRead[cid2] = r.last_read_at || null;
+        S.peerTyping[cid2] = r.typing_at || null;
+        if(typeof isPeerTyping === 'function') paintTyping(isPeerTyping(S.peerTyping[cid2]));
+        paintReadState();
+      }
+      return;
+    }
+  }
+
+  /* 连接状态变化：重连成功后补一刀，把断线期间漏掉的消息与会话列表对齐 */
+  function rtOnStatus(ok){
+    if(!ok) return;
+    try{
+      if(S.screen === 'chatdetail' && S.cur){
+        fetchMessages(false).then(function(rows){
+          if(rows && rows.length){ markRead(); paintReadState(); }
+        }).catch(function(){});
+      }
+      loadConvs().then(renderConvs).catch(function(){});
+    }catch(e){}
+  }
+
 
   /* FR-1112 手动刷新：下拉松手后真正去拉数据。会话 + 请求角标一起刷，
      单个失败不拦另一个；返回 Promise 供指示条在结束后收回。 */
@@ -11158,15 +11253,36 @@ function closeMomentVideo(){
     return Promise.all(jobs);
   }
 
-  /* FR-1112 下拉刷新手势：只在列表滚到最顶时武装；跟随 0.45 倍阻尼，
-     阈值 70px 松手触发一次 manualRefresh + 「已刷新」，与 3s 轮询并存。 */
-  function bindPullRefresh(){
-    var body = document.querySelector('.screen[data-screen="chats"] .body');
+  /* FR-1112 / FR-1121 下拉刷新：公共手势实现（A 档改被动监听）。
+     平时 body 上只挂 passive 监听；只有确实在顶部向下拉、判定为「下拉」的那一刻
+     才临时挂一个非 passive 的 touchmove 去 preventDefault，松手立即摘掉。
+     这样列表正常滚动时没有任何非 passive touchmove 阻塞合成线程。 */
+  function bindPullGesture(body, hintId, onRefresh){
     if(!body || body._pullBound) return;
     body._pullBound = true;
     var TH = 70, MAX = 96;
-    var sy = 0, dist = 0, armed = false;
+    var sy = 0, dist = 0, armed = false, pulling = false;
     function reset(){ dist = 0; armed = false; }
+    function paint(h, txt, ing){ paintPull(h, txt, ing, hintId); }
+    function onPullMove(e){
+      if(!armed || !e.touches || !e.touches.length) return;
+      var dy = e.touches[0].clientY - sy;
+      if(dy <= 0){ if(dist){ dist = 0; paint(0, '', false); } return; }
+      if(body.scrollTop > 0) return;
+      dist = Math.min(dy * 0.45, MAX);
+      paint(dist, dist >= TH ? '松手刷新' : '下拉刷新', false);
+      if(e.cancelable) e.preventDefault();
+    }
+    function startPull(){
+      if(pulling) return;
+      pulling = true;
+      body.addEventListener('touchmove', onPullMove, { passive: false });
+    }
+    function endPull(){
+      if(!pulling) return;
+      pulling = false;
+      body.removeEventListener('touchmove', onPullMove);
+    }
     body.addEventListener('touchstart', function(e){
       if(!e.touches || !e.touches.length) return;
       reset();
@@ -11175,75 +11291,39 @@ function closeMomentVideo(){
       armed = true;
     }, { passive: true });
     body.addEventListener('touchmove', function(e){
-      if(!armed || !e.touches || !e.touches.length) return;
+      if(!armed || pulling || !e.touches || !e.touches.length) return;
       var dy = e.touches[0].clientY - sy;
-      if(dy <= 0){ if(dist){ dist = 0; paintPull(0); } return; }
-      if(body.scrollTop > 0) return; /* 中途滚动了就放弃这次下拉 */
-      dist = Math.min(dy * 0.45, MAX);
-      paintPull(dist, dist >= TH ? '松手刷新' : '下拉刷新', false);
-      e.preventDefault(); /* 下拉期间别让列表本体滚动打架 */
-    }, { passive: false });
+      if(dy > 0 && body.scrollTop <= 0){
+        startPull();
+        onPullMove(e);
+      }
+    }, { passive: true });
     body.addEventListener('touchend', function(){
       if(!armed) return;
+      endPull();
       if(dist >= TH){
-        paintPull(52, '正在刷新…', true);
-        manualRefresh().then(function(){
-          paintPull(0);
+        paint(52, '正在刷新…', true);
+        Promise.resolve(onRefresh()).catch(function(){}).then(function(){
+          paint(0, '', false);
           toast('已刷新');
         });
       }else{
-        paintPull(0);
+        paint(0, '', false);
       }
       reset();
     });
     body.addEventListener('touchcancel', function(){
-      paintPull(0); reset();
+      endPull();
+      paint(0, '', false); reset();
     });
   }
 
-  /* FR-1121 朋友圈下拉刷新：同 FR-1112 的手感，作用于 #momentBody，
-     松手触发 loadMomentList(true)。指示条复用 pullhint 样式（#mpullHint）。 */
+  function bindPullRefresh(){
+    bindPullGesture(document.querySelector('.screen[data-screen="chats"] .body'), undefined, manualRefresh);
+  }
+
   function bindPullMoments(){
-    var body = document.querySelector('#momentBody');
-    if(!body || body._pullBound) return;
-    body._pullBound = true;
-    var TH = 70, MAX = 96;
-    var sy = 0, dist = 0, armed = false, busy = false;
-    function reset(){ dist = 0; armed = false; }
-    body.addEventListener('touchstart', function(e){
-      if(!e.touches || !e.touches.length || busy) return;
-      reset();
-      if(body.scrollTop > 0) return;
-      sy = e.touches[0].clientY;
-      armed = true;
-    }, { passive: true });
-    body.addEventListener('touchmove', function(e){
-      if(!armed || !e.touches || !e.touches.length) return;
-      var dy = e.touches[0].clientY - sy;
-      if(dy <= 0){ if(dist){ dist = 0; paintPull(0, '', false, '#mpullHint'); } return; }
-      if(body.scrollTop > 0) return;
-      dist = Math.min(dy * 0.45, MAX);
-      paintPull(dist, dist >= TH ? '松手刷新' : '下拉刷新', false, '#mpullHint');
-      e.preventDefault();
-    }, { passive: false });
-    body.addEventListener('touchend', function(){
-      if(!armed) return;
-      if(dist >= TH && !busy){
-        busy = true;
-        paintPull(52, '正在刷新…', true, '#mpullHint');
-        loadMomentList(true).catch(function(){}).then(function(){
-          busy = false;
-          paintPull(0, '', false, '#mpullHint');
-          toast('已刷新');
-        });
-      }else{
-        paintPull(0, '', false, '#mpullHint');
-      }
-      reset();
-    });
-    body.addEventListener('touchcancel', function(){
-      paintPull(0, '', false, '#mpullHint'); reset();
-    });
+    bindPullGesture(document.querySelector('#momentBody'), '#mpullHint', function(){ return loadMomentList(true); });
   }
 
   /* ---------------- 向上翻页：滚到顶自动拉更早（P11） ----------------
@@ -11634,6 +11714,8 @@ function closeMomentVideo(){
   /* ---------------- 退出登录（FR-104）---------------- */
   function doLogout(){
     stopChatPoll(); stopListPoll();
+    if(typeof rtStop === 'function'){ try{ rtStop(); }catch(e){} }
+    if(typeof snapClearAll === 'function') snapClearAll();   /* 本地快照含消息内容，退出即清 */
     saveSess(null);
     /* FR-1101：历史栈是我们按登录会话记的，退出必须清零，否则换账号后
        系统返回手势会「返回」到上一个账号的层级 */
@@ -11656,17 +11738,38 @@ function closeMomentVideo(){
     var empty = $('#chatEmpty'); if(empty) empty.style.display = 'none';
     /* FR-108 注销冷静期：30 天内再登录自动撤销注销（没跑迁移时静默忽略） */
     cancelDeactivation().catch(function(){});
-    return loadMe().then(function(){
-      return Promise.all([loadConvs(), loadFriends(), loadRequests()]);
-    }).then(function(){
+    /* A 档：先用本地快照同步渲染会话列表（冷启动不再只有骨架屏），再发网络请求。
+       快照里已经带备注后的昵称与 peer_raw_nick，这里不重复 applyPeerRemarks。 */
+    if(typeof snapLoadConvs === 'function'){
+      var snap = snapLoadConvs();
+      if(snap && snap.length){
+        S.convs = snap;
+        renderConvs();
+      }
+    }
+    /* A 档：loadMe 不再串行挡在前面 —— me / 会话 / 好友 / 申请四路并发，少一个 RTT。
+       loadConvs 不依赖 S.me；applyPeerRemarks 等全部回来后再统一算一遍。 */
+    var pMe   = loadMe();
+    var pConv = loadConvs();
+    var pFri  = loadFriends();
+    var pReq  = loadRequests();
+    return Promise.all([pMe, pConv, pFri, pReq]).then(function(){
       /* loadConvs 与 loadFriends 并发，首登时备注映射可能还没到，补算一遍 */
       applyPeerRemarks();
       renderConvs(); renderFriends(); renderRequests(); renderMe();
       setTab('chat');
       startReqPoll();
+      /* B 档：登录后建立 Realtime 连接（失败不影响任何功能，轮询继续兜底） */
+      if(typeof rtStart === 'function'){
+        try{ rtStart(); }catch(e){}
+      }
+      /* C 档：朋友圈模块拆包按需加载 —— 首屏渲染完成后空闲时预取，用户点进「发现」时已在本地 */
+      if(typeof loadChunk === 'function'){
+        setTimeout(function(){ loadChunk('moments').catch(function(){}); }, 2500);
+      }
       syncOnline();
       /* 红点是登录后才有的东西，拿不到就算了，不阻塞首屏 */
-      refreshMomentDot();
+      if(typeof refreshMomentDot === 'function') refreshMomentDot();
       /* 推送状态：先查订阅数把设置页写对，再静默续订（浏览器会换 endpoint）。
          都放后台跑，失败也只是一句「未开启」，不影响首屏。 */
       loadPushCount().then(paintPushCell).catch(function(){});
@@ -11696,9 +11799,14 @@ function closeMomentVideo(){
     x.addEventListener('click', function(){
       var name = x.getAttribute('data-go');
       if(name === 'chatdetail') return;
-      /* 朋友圈要带上下文（看自己还是看别人），不能只切一个屏 */
-      if(name === 'moments'){ openMoments(); return; }
-      if(name === 'mfeed'){ openMFeed(); return; }
+      /* 朋友圈要带上下文（看自己还是看别人），不能只切一个屏。
+         C 档拆包后朋友圈是懒加载模块：先加载 chunk，成功后再进入。 */
+      if(name === 'moments' || name === 'mfeed'){
+        withChunk('moments', function(){
+          if(name === 'moments') openMoments(); else openMFeed();
+        }).catch(function(){ toast('朋友圈没加载出来，检查下网络再试'); });
+        return;
+      }
       goPage(name, curTab);
     });
   });
@@ -11970,6 +12078,8 @@ function closeMomentVideo(){
   loadConvs = function(){
     return _loadConvsRaw.apply(null, arguments).then(function(rows){
       trackUnread(rows);
+      /* 每次拿到新列表就落一份本地快照，供下次冷启动秒开 */
+      if(typeof snapSaveConvs === 'function') snapSaveConvs(rows);
       return rows;
     });
   };
@@ -11981,8 +12091,11 @@ function closeMomentVideo(){
     }
   }catch(e){}
 
-  /* ---------------- 朋友圈（P3） ---------------- */
-  bind('#btnMomentPost', 'click', openMomentPost);
+  /* ---------------- 朋友圈入口（模块按需加载） ---------------- */
+  bind('#btnMomentPost', 'click', function(){
+    withChunk('moments', function(){ openMomentPost(); })
+      .catch(function(){ toast('朋友圈没加载出来，检查下网络再试'); });
+  });
 
   /* ---------------- 发现工具（P3-7 FR-701~707） ---------------- */
 
@@ -12071,7 +12184,10 @@ function closeMomentVideo(){
   }catch(e){}
 
   /* ---------------- 朋友圈周边（P3-2） ---------------- */
-  bind('#cellMyMoments', 'click', openMyAlbum);
+  bind('#cellMyMoments', 'click', function(){
+    withChunk('moments', function(){ openMyAlbum(); })
+      .catch(function(){ toast('朋友圈没加载出来，检查下网络再试'); });
+  });
 
   /* ---------------- 二维码名片（FR-106） ---------------- */
   bind('#cellMyQr', 'click', function(){ openQrPage('me'); });
@@ -12438,8 +12554,8 @@ function closeMomentVideo(){
         if(c) openConv(c);
         else loadConvs().then(function(){ var c2 = convById(d.conv); if(c2) openConv(c2); }).catch(function(){});
       } else if(d.t === 'openMoment' && d.moment){
-        /* 朋友圈互动通知：直接进那条动态的详情页 */
-        openMomentById(d.moment);
+        /* 朋友圈互动通知：直接进那条动态的详情页（朋友圈模块按需加载） */
+        withChunk('moments', function(){ openMomentById(d.moment); }).catch(function(){});
       } else if(d.t === 'pushResub'){
         ensurePush();
       }
@@ -12818,63 +12934,7 @@ function closeMomentVideo(){
   /* 点自己相册的封面 = 换封面（别人的封面不响应，避免误触） */
   bind('#momentCover', 'click', function(){ if(S.momentSelf) openCoverPick(); });
 
-  bind('#btnMpCancel', 'click', function(){
-    var d = S.mp || {};
-    /* 写了一半的草稿直接扔掉太狠，给一次确认；空白的就直接退，别啰嗦 */
-    var dirty = !!String(d.text || '').trim() || (d.pics || []).length > 0;
-    if(dirty){
-      openSheet([{
-        label: '放弃这次编辑',
-        danger: true,
-        fn: function(){ S.mp = null; goScreen('moments'); }
-      }]);
-    }else{
-      S.mp = null;
-      goScreen('moments');
-    }
-  });
-
-  bind('#mpText', 'input', function(){
-    if(S.mp) S.mp.text = this.value;
-    renderMpMeta();
-  });
-
-  bind('#mpFile', 'change', function(){
-    /* FR-1122：输入框同时收图片和视频，按类型分流（视频一条动态限 1 个） */
-    var files = Array.prototype.slice.call(this.files || []);
-    var vids = files.filter(function(f){ return /^video\//.test(f.type || ''); });
-    var imgs = files.filter(function(f){ return /^image\//.test(f.type || ''); });
-    if(vids.length) pickMpVid(vids[0]);
-    if(imgs.length) pickMpPics(imgs);
-    /* 清空 value，否则第二次选同一张图不会触发 change */
-    this.value = '';
-  });
-
-  bind('#mpVis', 'click', openVisSheet);
-
-  bind('#mpLoc', 'click', openLocSheet);
-
-  bind('#btnMpSend', 'click', submitMoment);
-
-  bind('#btnMvBack', 'click', function(){ goScreen('momentpost'); });
-
-  bind('#btnMvDone', 'click', function(){ renderMpMeta(); goScreen('momentpost'); });
-
-  bind('#mCSend', 'click', sendComment);
-  /* P16：评论条原来只有「发送」，没有放弃的出口 —— 用户点开评论后想取消，
-     只能切屏或点返回，而返回会把整个朋友圈一起退掉。补一个 ✕。 */
-  bind('#mCClose', 'click', closeCommentBar);
-
-  bind('#mCInp', 'keydown', function(e){
-    if(e.key === 'Enter'){ e.preventDefault(); sendComment(); }
-  });
-
-  bind('#momentBody', 'scroll', function(){
-    if(S.screen !== 'moments') return;
-    if(this.scrollTop + this.clientHeight < this.scrollHeight - 140) return;
-    if(S.momentBusy || !S.momentMore) return;
-    loadMomentList(false);
-  });
+  
 
   bind('#iFriendFilter', 'input', function(){ S.filter = this.value; renderFriends(); });
 
@@ -12931,470 +12991,7 @@ function closeMomentVideo(){
   bind('#convSearchNext', 'click', function(){ convSearchStep(1); });
   bind('#convSearchClose', 'click', function(){ closeConvSearch(); });
 
-  /* =====================================================================
-     朋友圈（P3）
-     ---------------------------------------------------------------------
-     S.momentAuthor 为 null 时是「我的时间线」，非空时是「某人的相册」。
-     两个页面共用同一个 screen，靠 renderMomentHead() 换标题和封面。
-     ===================================================================== */
-  function openMoments(){
-    S.momentAuthor = null;
-    S.momentSelf = false;
-    goPage('moments', 'discover');
-  }
-
-  function openMomentsOf(uid, nickname, avatar){
-    if(!uid) return openMoments();
-    /* 点自己的头像 = 进自己的相册，不是回时间线：「我」页那个入口走的就是这条 */
-    if(uid === S.me.id) return openMyAlbum();
-    S.momentAuthor = { id: uid, nickname: nickname || '', avatar: avatar || 'ava_hero' };
-    S.momentSelf = false;
-    goPage('moments', 'discover');
-  }
-
-  /* 我的相册：只显示自己的动态（p_author=自己），自己看不受可见期限制 */
-  function openMyAlbum(){
-    S.momentAuthor = { id: S.me.id, nickname: S.me.nickname || '我', avatar: S.me.avatar || 'ava_hero' };
-    S.momentSelf = true;
-    goPage('moments', 'me');
-  }
-
-  /* 迁移没跑就别反复打服务器：S.noMoments 一旦置位，直接给人话 */
-  function loadMomentList(reset){
-    if(S.momentBusy) return Promise.resolve();
-    if(S.noMoments){ momentError('朋友圈还没开通'); return Promise.resolve(); }
-    if(!reset && !S.momentMore) return Promise.resolve();
-
-    S.momentBusy = true;
-
-    if(reset){
-      S.moments = [];
-      S.momentMore = true;
-      var lst = $('#momentList'); if(lst) lst.innerHTML = '';
-      momentSkeleton(true);
-    }
-
-    var before = (reset || !S.moments.length) ? null : S.moments[S.moments.length - 1].created_at;
-    var author = S.momentAuthor ? S.momentAuthor.id : null;
-
-    return loadMoments(before, author, 10).then(function(rows){
-      S.momentBusy = false;
-      S.moments = reset ? rows : S.moments.concat(rows);
-      S.momentMore = rows.length >= 10;
-      renderMoments(reset, rows);
-      /* 时间线（不是看别人相册）加载成功 = 「我看到了朋友圈」，
-         此时清红点。看别人相册不该清 —— 好友的新动态我还没看。 */
-      if(!S.momentAuthor && reset){
-        markMomentsRead().then(function(){ renderDiscoverDot(); });
-      }
-    }).catch(function(e){
-      S.momentBusy = false;
-      if(reset){
-        momentError(S.noMoments ? '朋友圈还没开通' : friendly(e.message));
-      }else{
-        S.momentMore = false;
-        var more = $('#momentMore'); if(more) more.style.display = 'none';
-      }
-    });
-  }
-
-  /* 全 App 只认「一份」动态对象：时间线数组和详情页必须指向同一个引用。
-     早先详情页刷新时直接 S.moments[i] = fresh 换了引用，DOM 节点却还绑着旧对象，
-     于是节点上点赞写进旧对象、评论重绘却读新对象 —— 表现出来就是
-     「先点赞再评论，赞突然变回没点」（用户实测）。 */
-  function momentById(id){
-    if(id == null) return null;
-    for(var i = 0; i < S.moments.length; i++){
-      if(S.moments[i] && S.moments[i].id === id) return S.moments[i];
-    }
-    if(S.momentDetail && S.momentDetail.id === id) return S.momentDetail;
-    return null;
-  }
-
-  /* 原地合并：保留引用，只覆盖服务端回来的字段。
-     likes / comments 是服务端权威快照，整体替换；其余标量直接覆盖。 */
-  function mergeMoment(dst, src){
-    if(!dst || !src) return dst;
-    for(var k in src){
-      if(Object.prototype.hasOwnProperty.call(src, k)) dst[k] = src[k];
-    }
-    return dst;
-  }
-
-  /* 同一条动态可能同时存在两个节点：时间线一个、详情页一个（两个 screen 都在 DOM 里）。
-     早先只 querySelector 第一个，导致详情页点完赞、列表那边不更新（反之亦然）。 */
-  function repaintMoment(m){
-    if(!m || m.id == null) return;
-    var ns = document.querySelectorAll('.post[data-mid="' + m.id + '"]');
-    for(var i = 0; i < ns.length; i++) paintMomentBox(ns[i], m);
-  }
-
-  function doLikeMoment(m, node){
-    var cur = momentById(m && m.id) || m;
-    if(!cur) return;
-    toggleMomentLike(cur.id).then(function(r){
-      cur.liked = r.liked;
-      cur.likeCount = r.like_count;
-      var uid = S.me.id;
-      cur.likes = cur.likes || [];
-      if(r.liked){
-        var has = cur.likes.some(function(x){ return x.user_id === uid; });
-        if(!has) cur.likes.push({ user_id: uid, nickname: S.me.nickname });
-      }else{
-        cur.likes = cur.likes.filter(function(x){ return x.user_id !== uid; });
-      }
-      repaintMoment(cur);
-    }).catch(function(e){ toast(friendly(e.message)); });
-  }
-
-  function confirmDeleteMoment(m){
-    openSheet([{
-      label: '确定删除（不可恢复）',
-      danger: true,
-      fn: function(){
-        removeMoment(m.id).then(function(){
-          S.moments = S.moments.filter(function(x){ return x.id !== m.id; });
-          renderMoments(true);
-          toast('删掉了');
-        }).catch(function(e){ toast(friendly(e.message)); });
-      }
-    }]);
-  }
-
-  /* ---------------- 评论 ---------------- */
-  /* 评论条是覆盖在内容上的（绝对定位贴 .app 底边），键盘弹起只会让滚动区变矮，
-     不会自动把「被评论的那条」挪上来 —— 所以打开时手动滚一次。
-     iOS 的 --vh 是分几步稳定下来的，单次滚动会在键盘完全升起前算错，故多次校正。 */
-  function revealForComment(){
-    var a = S.cbarAnchor;
-    if(!a || !document.body.contains(a)) return;
-    var sc = a.closest ? a.closest('.body') : null;
-    if(!sc) return;
-    var bar = $('#mCbar');
-    var barH = (bar && bar.classList.contains('on')) ? bar.offsetHeight : 0;
-    var sb = sc.getBoundingClientRect();
-    if(!sb.height) return;
-    var ab = a.getBoundingClientRect();
-    var top = sb.top + 8;
-    var bottom = sb.bottom - barH - 14;
-    if(ab.bottom <= bottom && ab.top >= top) return;
-    if(ab.height > (bottom - top)){
-      /* 动态比可视区还高：优先保住顶部，人得先读到正文开头 */
-      sc.scrollTop += (ab.top - top);
-    }else if(ab.bottom > bottom){
-      sc.scrollTop += (ab.bottom - bottom);
-    }else if(ab.top < top){
-      sc.scrollTop -= (top - ab.top);
-    }
-  }
-
-  function openCommentBar(mid, parentId, replyTo, replyNick, anchor){
-    S.mComment = { mid: mid, parentId: parentId || null, replyTo: replyTo || null, replyNick: replyNick || '' };
-    /* 被评论的那条动态/评论行：滚动的锚点 */
-    S.cbarAnchor = anchor || document.querySelector('.post[data-mid="' + mid + '"]');
-    var bar = $('#mCbar'), inp = $('#mCInp');
-    if(!bar || !inp) return;
-    /* 给滚动区垫一段底部空间，否则最后一条动态永远被输入条压住（内联 padding:0 只能用 JS 改） */
-    var sc = S.cbarAnchor && S.cbarAnchor.closest ? S.cbarAnchor.closest('.body') : null;
-    if(sc){
-      if(sc.__pb === undefined) sc.__pb = sc.style.paddingBottom;
-      sc.style.paddingBottom = '84px';
-      S.cbarBody = sc;
-    }
-    inp.value = '';
-    inp.placeholder = replyNick ? ('回复 ' + replyNick + '…') : '评论…';
-    bar.classList.add('on');
-    revealForComment();
-    setTimeout(function(){
-      try{ inp.focus(); }catch(e){}
-      revealForComment();
-    }, 60);
-    setTimeout(revealForComment, 320);
-    setTimeout(revealForComment, 640);
-  }
-
-  function closeCommentBar(){
-    var bar = $('#mCbar'), inp = $('#mCInp');
-    if(bar) bar.classList.remove('on');
-    if(inp) inp.blur();
-    if(S.cbarBody && S.cbarBody.__pb !== undefined) S.cbarBody.style.paddingBottom = S.cbarBody.__pb;
-    S.cbarBody = null;
-    S.mComment = null;
-    S.cbarAnchor = null;
-  }
-
-  function sendComment(){
-    var inp = $('#mCInp');
-    var t = ((inp && inp.value) || '').trim();
-    var c = S.mComment;
-    if(!c) return;
-    if(!t){ toast('说点什么再评论吧'); return; }
-
-    var btn = $('#mCSend'); if(btn) btn.disabled = true;
-
-    sendMomentComment(c.mid, t, c.parentId, c.replyTo).then(function(newId){
-      if(inp) inp.value = '';
-      var target = c;
-      closeCommentBar();
-
-      /* 本地插一条临时评论（id 用负数标记「还没被服务端确认」），
-         避免为了看自己刚发的一句话而整页重拉、图片重新解码闪一下。
-         对象一律从 momentById 取：节点闭包里的 m 可能是详情页刷新前的旧引用。 */
-      var m = momentById(target.mid);
-      if(m){
-        m.comments.push({
-          id: -Date.now(),
-          user_id: S.me.id,
-          nickname: S.me.nickname,
-          parent_id: target.parentId,
-          reply_to: target.replyTo,
-          reply_nick: target.replyNick,
-          content: t,
-          created_at: new Date().toISOString(),
-          mine: true
-        });
-        repaintMoment(m);
-      }
-      toast('评论成功 ✧');
-    }).catch(function(e){
-      toast(friendly(e.message));
-    }).then(function(){ if(btn) btn.disabled = false; });
-  }
-
-  function doDeleteComment(m, c){
-    /* id < 0 是本地临时评论，服务端没有这条，直接去掉 */
-    if(c.id < 0){
-      m.comments = m.comments.filter(function(x){ return x.id !== c.id; });
-      repaintMoment(m);
-      return;
-    }
-    removeMomentComment(c.id).then(function(){
-      /* 删一级评论时，它下面的回复也跟着消失（后端同步软删了） */
-      m.comments = m.comments.filter(function(x){ return x.id !== c.id && x.parent_id !== c.id; });
-      repaintMoment(m);
-      toast('删掉了');
-    }).catch(function(e){ toast(friendly(e.message)); });
-  }
-
-  /* ---------------- 发表 ---------------- */
-  function openMomentPost(){
-    S.mp = { text: '', pics: [], vid: null, visibility: 'public', allow: [], location: '' };
-    var t = $('#mpText'); if(t) t.value = '';
-    renderMpPics(); renderMpMeta();
-    /* 选人要用好友列表；之前没进过通讯录的话这里是空的 */
-    if(!S.friends.length){
-      loadFriends().then(function(){ if(S.screen === 'momentvis') renderMvList(); }).catch(function(){});
-    }
-    goPage('momentpost', 'discover');
-  }
-
-  function pickMpPics(files){
-    var d = S.mp; if(!d) return;
-    var all = Array.prototype.slice.call(files || []).filter(function(f){
-      return /^image\//.test(f.type || '');
-    });
-    if(!all.length) return;
-
-    var room = PIC_MAX - d.pics.length;
-    if(room <= 0){ toast('最多 9 张图'); return; }
-    if(all.length > room) toast('最多 9 张图，多出的已忽略');
-
-    var picked = all.slice(0, room);
-    Promise.all(picked.map(function(f){
-      return compressPic(f).then(function(b){
-        return { blob: b, url: URL.createObjectURL(b) };
-      }).catch(function(){
-        return { blob: f, url: URL.createObjectURL(f) };
-      });
-    })).then(function(arr){
-      d.pics = d.pics.concat(arr);
-      renderMpPics();
-    });
-  }
-
-  /* FR-1122 视频动态：一条动态最多 1 个视频，≤50MB、≤60s。
-     时长用 <video> 元素读元数据探测，读不出来就放行（发布后也能播）。 */
-  function pickMpVid(file){
-    var d = S.mp; if(!d) return;
-    if(!/^video\//.test(file.type || '')){ toast('请选择视频文件'); return; }
-    if(file.size > 50 * 1024 * 1024){ toast('视频最大 50MB'); return; }
-    var url = URL.createObjectURL(file);
-    var probe = document.createElement('video');
-    probe.preload = 'metadata';
-    probe.src = url;
-    var commit = function(dur){
-      d.vid = { blob: file, url: url, dur: dur || 0 };
-      renderMpPics();
-    };
-    probe.onloadedmetadata = function(){
-      URL.revokeObjectURL(probe.src); /* 探测完立刻还内存，展示用外面那个 url */
-      var dur = probe.duration;
-      if(dur && dur > 60){ toast('视频最长 60 秒'); return; }
-      commit(dur);
-    };
-    probe.onerror = function(){ URL.revokeObjectURL(probe.src); commit(0); };
-    setTimeout(function(){
-      /* 元数据 3s 还没回来（部分机型）就不等了，按时长未知放行 */
-      if(!d.vid) commit(0);
-    }, 3000);
-  }
-
-  function openVisSheet(){
-    var d = S.mp; if(!d) return;
-    var go = function(v){
-      d.visibility = v;
-      d.allow = [];
-      renderMpMeta();
-    };
-    openSheet([
-      { label: '公开（好友可见）', fn: function(){ go('public'); } },
-      { label: '私密（仅自己可见）', fn: function(){ go('private'); } },
-      { label: '部分可见', fn: function(){ go('allow'); goScreen('momentvis'); renderMvList(); } },
-      { label: '不给谁看', fn: function(){ go('deny'); goScreen('momentvis'); renderMvList(); } }
-    ]);
-  }
-
-  function openLocSheet(){
-    var d = S.mp; if(!d) return;
-    openSheet([
-      { label: '不显示位置', fn: function(){ d.location = ''; renderMpMeta(); } },
-      { label: '使用当前位置', fn: function(){ d.location = '当前位置'; renderMpMeta(); } }
-    ]);
-  }
-
-  function submitMoment(){
-    var d = S.mp; if(!d) return;
-    var txt = String((($('#mpText') || {}).value) || d.text || '');
-    if(!txt.trim() && !d.pics.length && !d.vid){ toast('写点什么或选张图再发吧'); return; }
-    if(txt.length > 1500){ toast('最多 1500 字'); return; }
-
-    var btn = $('#btnMpSend');
-    if(btn){ btn.textContent = '…'; btn.style.pointerEvents = 'none'; }
-    var done = function(){ if(btn){ btn.textContent = '发表'; btn.style.pointerEvents = ''; } };
-
-    /* 图片并发 3 上传：全串行在 9 张时太慢，全并发在弱网下会把上行打满导致超时 */
-    var urls = new Array(d.pics.length);
-    var next = 0;
-    function worker(){
-      if(next >= d.pics.length) return Promise.resolve();
-      var i = next++;
-      return uploadMomentPic(d.pics[i].blob).then(function(u){ urls[i] = u; return worker(); });
-    }
-    var ws = [];
-    for(var k = 0; k < Math.min(3, d.pics.length); k++) ws.push(worker());
-
-    Promise.all(ws).then(function(){
-      /* FR-1122 视频：传完以 JSON 项追加进 images 数组（渲染端按类型分流） */
-      if(d.vid && d.vid.blob){
-        return uploadMedia('moments/' + S.me.id, d.vid.blob, d.vid.blob.type || 'video/mp4', 'mp4')
-          .then(function(u){
-            urls.push(JSON.stringify({ url: u, dur: d.vid.dur || 0 }));
-          });
-      }
-    }).then(function(){
-      return postMoment({
-        content: txt,
-        images: urls,
-        location: d.location || null,
-        visibility: d.visibility || 'public',
-        allow: d.allow || []
-      });
-    }).then(function(){
-      done();
-      S.mp = null;
-      S.momentAuthor = null;
-      toast('发表成功 ✧');
-      goScreen('moments');
-      renderMomentHead();
-      loadMomentList(true);
-    }).catch(function(e){
-      done();
-      toast(friendly(e.message));
-    });
-  }
-
-
-  /* =====================================================================
-     朋友圈周边（P3-2）
-     ---------------------------------------------------------------------
-     详情页 / 我的相册 / 封面 / 可见期 / 红点。全部依赖 p3c 迁移，
-     没跑时统一走 S.noMomentExtra 的降级（功能入口还在，点进去给一句人话）。
-     ===================================================================== */
-
-  /* ---------------- 红点 ---------------- */
-  function refreshMomentDot(){
-    if(!S.sess || S.noMoments) return Promise.resolve();
-    /* 两个数字一起刷：好友新动态（朋友圈 cell）+ 赞/评论未读（赞与互动 cell） */
-    return Promise.all([loadMomentUnread(), loadMomentFeedUnread()])
-      .then(function(){ renderDiscoverDot(); })
-      .catch(function(){});
-  }
-
-  /* ---------------- 赞与互动（P3-4） ---------------- */
-  function openMFeed(){
-    goPage('mfeed', 'discover');
-    if(S.noMomentFeed){ renderMFeed(); return; }
-    var body = $('#mfeedBody');
-    if(body) body.innerHTML = '<div class="time">加载中…</div>';
-    listMomentFeed(50).then(function(rows){
-      if(S.screen !== 'mfeed') return;
-      renderMFeed();
-      /* 列表已在眼前才清位点：拉取失败时角标保留，下次进来还能看到 */
-      if(rows.length || S.momentFeedUnread > 0){
-        markMomentFeedSeen().then(renderDiscoverDot);
-      }
-    }).catch(function(){
-      if(S.screen === 'mfeed') renderMFeed();
-    });
-  }
-
-  /* ---------------- 详情 ---------------- */
-  function openMomentDetail(m){
-    /* 只带 {id} 进来的场景（赞与互动列表）：列表里已经有完整数据就直接用，
-       否则会先渲染一个空壳再等 getMoment 回填，白闪一下。 */
-    if(m && m.id != null && m.likes === undefined){
-      var hit = momentById(m.id);
-      if(hit) m = hit;
-    }
-    S.momentDetail = m || null;
-    goPage('momentdetail', backTo || curTab);
-    renderMomentDetail(m || null);
-    /* 列表里的数据可能是几分钟前的：进来后静默拉一次单条，点赞/评论数保持最新。
-       失败不提示 —— 详情已经渲染出来了，刷新只是锦上添花。 */
-    if(m && m.id && !S.noMomentExtra && !String(m.id).match(/^-/)){
-      getMoment(m.id).then(function(fresh){
-        if(!fresh || fresh.id == null) return;
-        /* 关键：绝不把新对象塞进数组换引用（见 momentById 的注释）。
-           有同 id 的对象就原地合并，然后统一重绘两个节点。 */
-        var tgt = momentById(fresh.id);
-        if(tgt){
-          /* 结构字段（正文/图片/位置/昵称）变了就得整条重建，否则只更新点赞评论区。
-             重建用的还是合并后的 tgt —— 引用没换，点赞状态不会丢。 */
-          var structural = (tgt.content !== fresh.content)
-            || ((tgt.location || '') !== (fresh.location || ''))
-            || ((tgt.nickname || '') !== (fresh.nickname || ''))
-            || (JSON.stringify(tgt.images || []) !== JSON.stringify(fresh.images || []));
-          mergeMoment(tgt, fresh);
-          S.momentDetail = tgt;
-          if(S.screen === 'momentdetail' && structural) renderMomentDetail(tgt);
-          else repaintMoment(tgt);
-        }else{
-          S.momentDetail = fresh;
-          if(S.screen === 'momentdetail') renderMomentDetail(fresh);
-        }
-      }).catch(function(){});
-    }
-  }
-
-  /* 从通知点进来：只有 id，没有对象。交给 openMomentDetail 走「先渲染再静默刷新」
-     同一套路径，冷启动（S.moments 还是空）也能落到位。 */
-  function openMomentById(mid){
-    var id = Number(mid);
-    if(!id || isNaN(id)) return;
-    var hit = momentById(id);
-    if(hit){ openMomentDetail(hit); return; }
-    openMomentDetail({ id: id });
-  }
+  
 
   /* 冷启动落地：SW 在没有已开窗口时用 openWindow('./?c=<conversation>') /
      './?m=<moment>' 打开新窗口，所以启动后必须自己读一次参数。
@@ -13410,7 +13007,7 @@ function closeMomentVideo(){
     /* 等一帧再跳：此刻 tab 刚切到会话列表，立刻 goPage 会跟渲染抢节点 */
     setTimeout(function(){
       if(mm){
-        openMomentById(decodeURIComponent(mm[1]));
+        withChunk('moments', function(){ openMomentById(decodeURIComponent(mm[1])); }).catch(function(){});
         return;
       }
       var cid = decodeURIComponent(mc[1]);
@@ -14064,7 +13661,10 @@ function closeMomentVideo(){
     bannerUpdate();
   }
 
-  window.addEventListener('online', function(){ syncOnline(); toast('网络回来了 ✧'); });
+  window.addEventListener('online', function(){
+    syncOnline(); toast('网络回来了 ✧');
+    if(typeof rtResume === 'function'){ try{ rtResume(); }catch(e){} }
+  });
 
   window.addEventListener('offline', function(){ syncOnline(); toast('断网了，消息先攒着'); });
 
@@ -14076,6 +13676,8 @@ function closeMomentVideo(){
        不还原的话用户会一直看着「(3) 新消息」这种陈旧状态。 */
     paintTitle();
     if(!S.sess) return;
+    /* 回前台时顺手确认 Realtime 连接还活着（半开连接在这里被拉起来） */
+    if(typeof rtResume === 'function'){ try{ rtResume(); }catch(e){} }
     var jobs = [];
     if(S.screen === 'chatdetail' && S.cur){
       jobs.push(fetchMessages(false).then(function(rows){ if(rows.length) markRead(); }).catch(function(){}));
@@ -14205,7 +13807,7 @@ function closeMomentVideo(){
 
   /* ---------------- Service Worker：注册 + 新版本自动接管刷新 ---------------- */
   if('serviceWorker' in navigator){
-    var BUILD='1102.09:26';
+    var BUILD='1220.14:14';
     var hadSW = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', function(){
       if(!hadSW) return;
@@ -14319,8 +13921,10 @@ function closeMomentVideo(){
     if(kind === 'moment'){
       S.momentAuthor = null;
       S.momentSelf = true;
-      goPage('moments', 'discover');
-      return loadMomentList(true);
+      return withChunk('moments', function(){
+        goPage('moments', 'discover');
+        return loadMomentList(true);
+      }).catch(function(){ toast('朋友圈没加载出来，检查下网络再试'); });
     }
 
     /* user：是好友就直接进聊天；不是（果冻号命中陌生人）就去添加朋友页 */
