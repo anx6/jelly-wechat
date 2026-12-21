@@ -118,7 +118,8 @@
     var opps = el('div', 'mj-opps');
     seats.forEach(function(s){
       if(s.mine) return;
-      var o = el('div', 'mj-opp' + (r.turn_seat === s.seat_no ? ' turn' : ''));
+      var o = el('div', 'mj-opp gseat' + (r.turn_seat === s.seat_no ? ' turn' : ''));
+      o.dataset.seat = s.seat_no;
       o.appendChild(el('span', 'onm', s.name));
       var tags = [];
       if(st.dealer === s.seat_no) tags.push('庄');

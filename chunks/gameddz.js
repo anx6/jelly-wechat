@@ -158,7 +158,8 @@
     var opps = el('div', 'ddz-opps');
     seats.forEach(function(s){
       if(s.mine) return;
-      var o = el('div', 'ddz-opp' + (r.turn_seat === s.seat_no ? ' turn' : ''));
+      var o = el('div', 'ddz-opp gseat' + (r.turn_seat === s.seat_no ? ' turn' : ''));
+      o.dataset.seat = s.seat_no;
       o.appendChild(el('span', 'onm', s.name));
       var hc = (st.hands_count && st.hands_count[s.seat_no] !== undefined) ? st.hands_count[s.seat_no] : '?';
       o.appendChild(el('span', 'cnt', hc + ' 张'));

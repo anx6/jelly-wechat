@@ -88,9 +88,94 @@
     }).then(function(){ S.gameBusy = false; });
   }
 
+  /* ---------------- 在场状态（p20 / FR-1123）----------------
+     只轮到的人心跳：turn_seat 变化时才启停 6s 定时器（记 S.gpTurn 去重，
+     否则 refreshGame 每 2s 跑一次会把 interval 反复重置，心跳永远不触发）。
+     心跳只能由被检测者自己写（切后台 JS 挂起 → 停更 → 别人超时判定）。
+     服务端 game_ping 不校验 turn_seat —— 非轮到者切后台的 game_ping(false) 必须放行。 */
+  function gpStop(){
+    if(S.gamePingT){ clearInterval(S.gamePingT); S.gamePingT = 0; }
+  }
+  function gpPing(active){
+    if(!S.game || !S.game.room || !S.game.room.id) return;
+    gamePing(S.game.room.id, active).catch(function(){});
+  }
+  function gpSync(turn){
+    if(S.gpNoServer){
+      /* 降级发生时清掉可能已启动的定时器（404 可能出现在第一次心跳之后） */
+      gpStop();
+      return;
+    }
+    if(!S.game || !S.game.room) return;
+    /* 只认 turn 的变化：waiting 阶段 turn=null 不心跳；开局后第一个 turn 启动 */
+    if(turn === S.gpTurn) return;
+    S.gpTurn = turn;
+    gpStop();
+    var my = S.game.room.my_seat;
+    if(turn === null || turn === undefined || turn !== my) return;
+    /* 轮到我：立即 ping 一次（消除「轮到瞬间旧时间戳被误判」），再起 6s 周期 */
+    gpPing(true);
+    S.gamePingT = setInterval(function(){
+      if(!S.game || S.screen !== 'gameroom'){ gpStop(); return; }
+      gpPing(true);
+    }, 6000);
+  }
+
+  /* 轻量刷新：只更新座位徽章 / 等待文案，不重绘棋盘（重绘会打断动画） */
+  function applyPresence(p){
+    if(!p || !p.seats) return;
+    S.gamePresence = p;
+    if(S.screen !== 'gameroom') return;
+    var seats = p.seats || [];
+    seats.forEach(function(s){
+      var nodes = document.querySelectorAll('.gseat[data-seat="' + s.seat_no + '"]');
+      for(var i = 0; i < nodes.length; i++){
+        nodes[i].classList.toggle('away', !s.active);
+        var badge = nodes[i].querySelector('.gtagm.away');
+        if(!s.active && !badge){
+          var b = el('span', 'gtagm away', '暂时离开');
+          nodes[i].appendChild(b);
+        }else if(s.active && badge){
+          badge.parentNode.removeChild(badge);
+        }
+      }
+    });
+    /* 等待文案：轮到离开方时改提示（回合不变，不自动跳过） */
+    var r = S.game && S.game.room;
+    var sb = $('.gstatus');
+    if(r && sb && r.turn_seat !== r.my_seat){
+      var ts = seats.filter(function(x){ return x.seat_no === r.turn_seat; })[0];
+      if(ts && !ts.active){
+        var lead = sb.childNodes && sb.childNodes[0];
+        if(lead && lead.nodeType === 3) lead.nodeValue = '等 ' + gameSeatName(r.turn_seat) + ' 回来（暂时离开）…';
+      }
+    }
+  }
+  function refreshPresence(){
+    if(!S.game || !S.game.room || S.gpNoServer) return;
+    gamePresence(S.game.room.id).then(applyPresence).catch(function(){});
+  }
+  /* 全站唯一 visibilitychange 在 app.js，由它分发到这里（铁律 14：不挂第二个监听器） */
+  function onGameVisibility(hidden){
+    if(!S.game || !S.game.room || S.screen !== 'gameroom') return;
+    if(hidden){
+      /* 切后台：无论轮没轮到都尽力标记一次（即使 interval 不在跑，也要让对方看到） */
+      gpPing(false);
+      gpStop();
+    }else{
+      /* 回前台：立即心跳 + 拉一次状态；座位的 turn 由随后的 refreshGame 重新同步 */
+      gpPing(true);
+      refreshPresence();
+      S.gpTurn = null;
+    }
+  }
+
   /* ---------------- 牌桌轮询 / 实时 ---------------- */
   function stopGamePoll(){
     if(S.gameT){ clearInterval(S.gameT); S.gameT = 0; }
+    gpStop();
+    S.gpTurn = null;
+    S.gamePresence = null;
   }
 
   function startGamePoll(){
@@ -122,6 +207,9 @@
         try{ setMode('anon', true); }catch(e){}
       }
       if(S.screen === 'gameroom') renderGameRoom();
+      /* 在场状态：turn 变化才启停心跳；每次同步也刷新一次座位状态（回前台靠它恢复） */
+      gpSync(res.room.turn_seat);
+      refreshPresence();
       return res;
     });
   }
@@ -133,6 +221,16 @@
     var row = d.record || d.new || d.old || {};
     if(d.table === 'game_rooms' && String(row.id) !== String(rid)) return;
     if(d.table === 'game_seats' && String(row.room_id) !== String(rid)) return;
+    /* game_seats 变更（含心跳写 active_at）走轻量分支：300ms 节流只刷座位徽章，
+       不调 refreshGame —— 否则每次心跳都全量 renderGameRoom 把棋盘动画打断。 */
+    if(d.table === 'game_seats'){
+      if(S.gpRtT) return;
+      S.gpRtT = setTimeout(function(){
+        S.gpRtT = 0;
+        refreshPresence();
+      }, 300);
+      return;
+    }
     if(S._gameRtT) return;
     S._gameRtT = setTimeout(function(){
       S._gameRtT = 0;
@@ -176,6 +274,14 @@
     var anon = anonModeOn();
     box.appendChild(el('div', 'gtopbar', anon ? '🔒 匿名模式 · 只能开 / 看到匿名局，座位上只显示马甲'
                                                : '实名模式 · 当前只能开 / 看到实名局（切到匿名模式可开匿名局）'));
+
+    /* FR-1124 好友直邀入口：选好友 → 自动建单聊 → 发卡片 → 直接进桌 */
+    var invBar = el('div', 'giaddbar');
+    var invBtn = el('div', 'giadd', '＋ 邀请好友一起玩');
+    invBtn.id = 'btnHallInvite';
+    invBtn.addEventListener('click', function(){ openGameInvitePicker('hall'); });
+    invBar.appendChild(invBtn);
+    box.appendChild(invBar);
 
     var games = [
       { id: 'gomoku',  name: '五子棋',     ico: '⚫', bg: 'var(--lime)',   desc: '15×15 · 2 人 · 五连即胜',        rule: '15×15 棋盘，无禁手，先连成五子者胜；下满判和。' },
@@ -313,6 +419,107 @@
     });
   }
 
+  /* ---------------- 好友直邀（p20 / FR-1124）----------------
+     选好友 → 每人 get_or_create_direct → 用第一个 cid 建房 → 逐个发 game_invite 卡片 → 房主进桌。
+     get_or_create_direct 与 game_create 都已存在，这里只是「批量编排」，不改卡片渲染/入座逻辑。
+     并发限制 5：Promise.all 硬并发会把 Supabase 请求打满，分批串行。
+     部分失败不回滚：发出去 N 张算 N 张，失败的那个给 toast 重试，不删已建的会话。 */
+  function batchMap(items, worker, size){
+    size = size || 5;
+    var out = [], i = 0;
+    function next(){
+      if(i >= items.length) return Promise.resolve();
+      var slice = items.slice(i, i + size);
+      i += size;
+      return Promise.all(slice.map(worker)).then(function(rs){ out = out.concat(rs); return next(); });
+    }
+    return next().then(function(){ return out; });
+  }
+
+  function sendGameInvites(uids, gameId, scope, existingRoom){
+    if(!uids || !uids.length) return Promise.resolve({ ok: 0, fail: 0, roomId: null });
+    scope = scope || 'real';
+    var cids = [];
+    var failed = 0;
+    /* 1) 每个好友建/取单聊（双账本 scope 由 RPC 处理） */
+    return batchMap(uids, function(uid){
+      return api('/rest/v1/rpc/get_or_create_direct', { method: 'POST', body: {
+        p_other: uid, p_scope: scope } }).then(function(cid){
+          if(cid) cids.push(cid); else failed++;
+          return cid;
+        }).catch(function(){ failed++; return null; });
+    }, 5).then(function(){
+      if(!cids.length) throw new Error('会话没建起来，请重试');
+      /* 2) 牌桌内邀请复用当前房间（不另建）；大厅邀请才建房 */
+      if(existingRoom && existingRoom.id){
+        return { room_id: existingRoom.id, code: existingRoom.code };
+      }
+      return gCreate(gameId, scope, null, cids[0]);
+    }).then(function(res){
+      if(!res || !res.room_id) throw new Error('建房失败');
+      var payload = JSON.stringify({ room: res.room_id, code: res.code, game: gameId, scope: scope });
+      /* 3) 逐个发卡片，部分失败不回滚 */
+      return batchMap(cids, function(cid){
+        return postMessage(cid, payload, uuid(), 'game_invite').then(function(row){
+          if(row){ try{ addMsg(row, true); }catch(e){} }
+          return true;
+        }).catch(function(){ failed++; return false; });
+      }, 5).then(function(sent){
+        return { ok: sent.filter(Boolean).length, fail: failed, roomId: res.room_id, code: res.code };
+      });
+    });
+  }
+
+  /* 打开直邀选人屏：from = 'hall' | 'gameroom' */
+  function openGameInvitePicker(from){
+    if(!S.friends || !S.friends.length){
+      toast('还没有好友，先加几位再邀请');
+      return;
+    }
+    S.inviteSel = {};
+    S.inviteGame = S.game && S.game.room ? S.game.room.game_type : 'gomoku';
+    var baseLimit = (S.inviteGame === 'gomoku' || S.inviteGame === 'chess') ? 1 : (S.inviteGame === 'ddz' ? 2 : 3);
+    /* 牌桌内邀请：上限 = 当前房间空位数；大厅邀请：上限 = 游戏默认空位数 */
+    if(from === 'gameroom' && S.game && S.game.room){
+      var filled = (S.game.seats || []).length;
+      S.inviteLimit = Math.max(0, (S.game.room.seat_count || baseLimit + 1) - filled);
+      if(S.inviteLimit === 0){ toast('这桌已经坐满了'); return; }
+    }else{
+      S.inviteLimit = baseLimit;
+    }
+    S.inviteFrom = from || 'hall';
+    var ttl = $('#giTitle');
+    if(ttl) ttl.textContent = (from === 'gameroom' ? '邀请好友入座' : '邀请好友一起玩');
+    goPage('gameinvite', from === 'gameroom' ? 'gameroom' : 'gamehall');
+    renderGameInviteList();
+  }
+
+  function doGameInvite(){
+    var uids = Object.keys(S.inviteSel || {});
+    if(!uids.length){ toast('至少选一位好友'); return Promise.resolve(); }
+    if(!S.inviteGame){ toast('先选一个游戏'); return Promise.resolve(); }
+    var scope = anonModeOn() ? 'anon' : 'real';
+    var btn = $('#btnGameInviteOk');
+    if(btn) btn.style.pointerEvents = 'none';
+    S.gameBusy = true;
+    var existing = (S.inviteFrom === 'gameroom' && S.game && S.game.room) ? S.game.room : null;
+    return sendGameInvites(uids, S.inviteGame, scope, existing).then(function(r){
+      S.gameBusy = false;
+      if(btn) btn.style.pointerEvents = '';
+      toast('邀请已发出 ' + r.ok + ' 份' + (r.fail ? '，' + r.fail + ' 份失败可重试' : ''));
+      loadConvs().then(renderConvs).catch(function(){});
+      if(r.roomId && S.inviteFrom === 'hall'){
+        openGameRoom(r.roomId, 'hall');
+      }else if(S.inviteFrom === 'gameroom'){
+        back();
+      }
+    }).catch(function(e){
+      S.gameBusy = false;
+      if(btn) btn.style.pointerEvents = '';
+      toast(friendly((e && e.message) || '邀请失败'));
+    });
+  }
+
   /* 点邀请卡片：加入 / 回到这桌 */
   function gameOpenInvite(m){
     var o = parseGameInvite(m && m.content);
@@ -368,6 +575,13 @@
     var t = $('#gameRoomTitle');
     if(t) t.textContent = (r.status === 'waiting' ? '房间 ' : '') + (GAME_NAMES[r.game_type] || '游戏') + ' · ' + r.code;
     box.innerHTML = '';
+    /* FR-1124 牌桌内邀请入口：选好友 → 往当前房间发卡片 → 留在牌桌等 */
+    var invBar = el('div', 'giaddbar');
+    var invBtn = el('div', 'giadd', '＋ 邀请好友');
+    invBtn.id = 'btnRoomInvite';
+    invBtn.addEventListener('click', function(){ openGameInvitePicker('gameroom'); });
+    invBar.appendChild(invBtn);
+    box.appendChild(invBar);
     if(r.scope === 'anon') box.appendChild(el('div', 'gtopbar', '🔒 匿名局 · 匿名座位只显示马甲，点不动资料'));
     if(r.status === 'waiting'){
       renderGameWaiting(box);
@@ -393,6 +607,8 @@
     }else{
       renderGameDone(box);
     }
+    /* 重绘后把已缓存的在场状态贴回去（不重绘会丢徽章；这里只改 class/徽章，不重画棋盘） */
+    if(S.gamePresence) applyPresence(S.gamePresence);
   }
 
   /* 等待开局：房号 / 座位 / 准备 / 开始 / 离开 */
@@ -414,6 +630,7 @@
       var s = seats.filter(function(x){ return x.seat_no === i; })[0];
       if(!s){ grid.appendChild(el('div', 'gseat empty', '等待加入…')); continue; }
       var cell = el('div', 'gseat');
+      cell.dataset.seat = i;
       var av = avaImg(s.avatar); av.className = 'gava';
       cell.appendChild(av);
       var mid = el('div', 'gseat-mid');
@@ -602,7 +819,8 @@
     var bar = el('div', 'gplayers');
     for(var sNo = 0; sNo < 2; sNo++){
       var s = seats.filter(function(x){ return x.seat_no === sNo; })[0];
-      var p = el('div', 'gplayer' + (r.turn_seat === sNo ? ' turn' : ''));
+      var p = el('div', 'gplayer gseat' + (r.turn_seat === sNo ? ' turn' : ''));
+      p.dataset.seat = sNo;
       var dot = el('div', 'pdot');
       if(kind === 'chess'){
         dot.style.background = sNo === 0 ? '#d6336c' : '#2b2b3a';

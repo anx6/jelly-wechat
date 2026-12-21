@@ -1105,6 +1105,17 @@
   .gtagm.host{background:var(--yellow);}
   .gtagm.anon{background:#ede0ff;color:#6d28d9;}
   .gtagm.ready{background:var(--lime);}
+  /* p20 在场状态：暂时离开的座位灰掉头像 + 灰徽章，不重绘棋盘 */
+  .gtagm.away{background:var(--soft);color:var(--dim);}
+  .gseat.away .gava,.ddz-opp.away .gava,.mj-opp.away .gava{opacity:.45;filter:grayscale(.6);}
+  .gseat.away .gseat-nm,.ddz-opp.away .onm,.mj-opp.away .onm{color:var(--dim);}
+  /* p20 好友直邀：游戏选择行 + 邀请按钮 */
+  .giselect{display:flex;gap:6px;flex-wrap:wrap;}
+  .giselect .gigame{font-size:11.5px;font-weight:800;padding:5px 10px;border:2px solid var(--ink);border-radius:999px;background:var(--card);cursor:pointer;}
+  .giselect .gigame.on{background:var(--lime);}
+  .gihint{font-size:11.5px;color:var(--dim);padding:2px 2px 6px;}
+  .giadd{font-size:11.5px;font-weight:800;padding:7px 12px;border:2.5px solid var(--ink);border-radius:14px;background:var(--lime);box-shadow:3px 3px 0 var(--ink);cursor:pointer;}
+  .giadd:active{transform:translate(2px,2px);box-shadow:0 0 0 var(--ink);}
   .gdel{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:999px;background:var(--pink);color:#fff;border:2px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;cursor:pointer;}
   .gacts{padding:10px 12px 16px;display:flex;gap:8px;flex-wrap:wrap;}
   .gbtn{flex:1;min-width:96px;padding:11px 10px;border:3px solid var(--ink);border-radius:16px;background:var(--card);font-family:inherit;font-size:14px;font-weight:800;box-shadow:4px 4px 0 var(--ink);cursor:pointer;color:var(--ink);text-align:center;letter-spacing:.5px;}
@@ -1208,7 +1219,7 @@
 <script>
 /* 构建号注入到 JS 里：关于页和「检查更新」要读它。
    只写在 HTML 文本里的话，JS 侧读不到，只能显示 dev。 */
-window.__BUILD = '1220.22:42';
+window.__BUILD = '1221.16:25';
 try{
   var t = localStorage.getItem('jw_theme') || 'auto';
   if(t === 'dark' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)){
@@ -1246,7 +1257,7 @@ try{
             <button class="lbtn dim" id="btnLogin" type="button"><span>进入果冻微信</span></button>
             <div class="lhint" id="lHint">第一次来请先切到「注册」<br>注册后建个房间，把 6 位码发给对方就行</div>
           </div>
-          <div class="lfoot">JELLY WECHAT · 构建 1220.22:42</div>
+          <div class="lfoot">JELLY WECHAT · 构建 1221.16:25</div>
         </div>
       </div>
     </section>
@@ -1486,6 +1497,28 @@ try{
           <div class="eico">🐣</div>
           <div class="etitle">还没有好友</div>
           <div class="esub">先加好友才能建群</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 游戏：邀请好友直邀（FR-1124，独立屏，不共用 gMode==='invite'） ================= -->
+    <section class="screen" data-screen="gameinvite">
+      <div class="head">
+        <div class="back" data-back role="button" aria-label="返回">‹</div>
+        <div class="cttl" id="giTitle">邀请好友一起玩</div>
+        <div class="ico-btn" id="btnGameInviteOk">✓</div>
+      </div>
+      <div class="body">
+        <div class="gcbar">
+          <div class="gihint" id="giHint"></div>
+          <div class="giselect" id="giGameRow"></div>
+          <div class="gcsel" id="giSel"></div>
+        </div>
+        <div id="giList"></div>
+        <div class="empty" id="giEmpty" style="display:none">
+          <div class="eico">🐣</div>
+          <div class="etitle">还没有好友</div>
+          <div class="esub">先加好友才能邀请</div>
         </div>
       </div>
     </section>
@@ -1836,7 +1869,7 @@ try{
         <div class="card">
           <div class="cell" id="setAbout"><div class="chip" style="background:var(--yellow)">💡</div><div class="nm">关于果冻微信</div><div class="chev">›</div></div>
         </div>
-        <div class="setfoot" id="setBuild">果冻微信 · 构建 1220.22:42</div>
+        <div class="setfoot" id="setBuild">果冻微信 · 构建 1221.16:25</div>
       </div>
     </section>
 
@@ -2058,7 +2091,7 @@ try{
         </div>
         <div class="card"><div class="cell" id="cellSettings"><div class="chip" style="background:var(--purple)">⚙️</div><div class="nm">设置</div><div class="chev">›</div></div></div>
         <div class="card"><div class="cell" data-logout><div class="chip" style="background:#ff2e88">🚪</div><div class="nm">退出登录</div><div class="chev">›</div></div></div>
-        <div style="text-align:center;font-size:10.5px;font-weight:700;color:var(--dim);padding:16px 0 20px;letter-spacing:.5px;">果冻微信 · 构建 1220.22:42</div>
+        <div style="text-align:center;font-size:10.5px;font-weight:700;color:var(--dim);padding:16px 0 20px;letter-spacing:.5px;">果冻微信 · 构建 1221.16:25</div>
       </div>
     </section>
 
@@ -2339,6 +2372,16 @@ try{
     gameSel: {},          /* 临时选择态：S.gameSel.cards 已选牌 / S.gameSel.from 象棋选中格 */
     gameAutoDrawV: -1,    /* 麻将自动摸牌去重：记录已发过 draw 的 version */
     noGame: false,        /* p18 没跑时置 true（降级提示，不再反复打） */
+    /* ---- 在场状态 + 好友直邀（p20 / FR-1123~1124）---- */
+    gamePresence: null,   /* game_presence() 结果 {turn_seat, seats:[{seat_no,active,...}]} */
+    gamePingT: 0,         /* 轮到才启停的心跳定时器（6s） */
+    gpTurn: null,         /* 上次启停心跳时的 turn_seat，变化才动定时器 */
+    gpNoServer: false,    /* p20 没跑时置 true（降级：不做在场状态，不反复打） */
+    gpRtT: 0,             /* game_seats 变更节流（300ms） */
+    noGameInvite: false,  /* 批量邀请 RPC 不可用时降级提示 */
+    inviteSel: {},        /* gameinvite 选人屏的选中集 {uid:true} */
+    inviteGame: '',       /* 直邀选中的游戏 id */
+    inviteFrom: '',       /* 直邀返回目标屏 */
     cur: null,            /* 当前会话 */
     lastId: 0,            /* 当前会话最后一条已确认消息 id（增量拉取游标） */
     lastAt: null,         /* 当前会话最后一条消息的服务器时间（已读位点） */
@@ -3281,6 +3324,26 @@ try{
     return api('/rest/v1/rpc/list_friends', { method: 'POST', body: {} }).then(function(rows){
       S.friends = rows || []; return S.friends;
     });
+  }
+
+  /* p20 在场状态：心跳 + 轻量状态。
+     p20 没跑时 RPC 返回 404/400，置 S.gpNoServer 静默降级（不做在场状态），
+     绝不因此关掉牌桌轮询 / 走子 —— 判据沿用铁律 3：只认 400/404，不认 401。 */
+  function gamePing(roomId, active){
+    if(S.gpNoServer) return Promise.resolve(null);
+    return api('/rest/v1/rpc/game_ping', { method: 'POST', body: {
+      p_room: roomId, p_active: !!active } }).catch(function(e){
+        if(e && (e.status === 400 || e.status === 404)) S.gpNoServer = true;
+        return null;
+      });
+  }
+  function gamePresence(roomId){
+    if(S.gpNoServer) return Promise.resolve(null);
+    return api('/rest/v1/rpc/game_presence', { method: 'POST', body: {
+      p_room: roomId } }).catch(function(e){
+        if(e && (e.status === 400 || e.status === 404)) S.gpNoServer = true;
+        return null;
+      });
   }
   /* 「新的朋友」= 收到的申请（incoming_requests）+ 我发出的申请（outgoing_requests）。
      后者让用户能看到对方到底通过了没有，而不是永远停在「已申请，等通过」。
@@ -7990,6 +8053,66 @@ function refPayload(text, reply){
     fillImgIn(sel);
   }
 
+  /* p20 好友直邀选人屏（FR-1124）：独立状态 S.inviteSel，不共用 gMode/gSel。
+     两者都叫「邀请」，一个调 add_group_members、一个调 postMessage，共用就是铁律 14 的重演。 */
+  function renderGameInviteList(){
+    var box = $('#giList'), sel = $('#giSel'), empty = $('#giEmpty');
+    if(!box) return;
+    box.innerHTML = '';
+    if(sel) sel.innerHTML = '';
+    var fs = S.friends || [];
+    var limit = S.inviteLimit || 3;
+    var chosen = Object.keys(S.inviteSel || {}).length;
+    if(empty) empty.style.display = fs.length ? 'none' : 'flex';
+    var hint = $('#giHint');
+    if(hint) hint.textContent = '已选 ' + chosen + ' / ' + limit + ' 位（达到空位上限后不能再选）';
+
+    var gameRow = $('#giGameRow');
+    if(gameRow){
+      gameRow.innerHTML = '';
+      var defs = [['gomoku','五子棋'],['chess','象棋'],['ddz','斗地主'],['mahjong','麻将']];
+      defs.forEach(function(d){
+        var b = el('div', 'gigame' + (S.inviteGame === d[0] ? ' on' : ''), d[1]);
+        b.addEventListener('click', function(){
+          S.inviteGame = d[0];
+          var need = d[0] === 'gomoku' || d[0] === 'chess' ? 1 : (d[0] === 'ddz' ? 2 : 3);
+          S.inviteLimit = need;
+          /* 换游戏后若已选超上限，从头截断到上限（按选择顺序） */
+          var keys = Object.keys(S.inviteSel || {});
+          if(keys.length > need){
+            S.inviteSel = {};
+            keys.slice(0, need).forEach(function(k){ S.inviteSel[k] = 1; });
+          }
+          renderGameInviteList();
+        });
+        gameRow.appendChild(b);
+      });
+    }
+
+    fs.forEach(function(f){
+      var key = f.user_id;
+      var row = el('div', 'ccell');
+      row.dataset.uid = key;
+      var av = el('div', 'ava');
+      av.appendChild(avaImg(f.avatar || 'ava_cat'));
+      row.appendChild(av);
+      row.appendChild(el('div', 'nm', f.remark || f.nickname));
+      var on = !!(S.inviteSel && S.inviteSel[key]);
+      row.appendChild(el('div', 'gchk' + (on ? ' on' : ''), on ? '✓' : ''));
+      row.addEventListener('click', function(){
+        if(S.inviteSel[key]) delete S.inviteSel[key];
+        else{
+          if(Object.keys(S.inviteSel).length >= limit){ toast('空位不够啦，先取消一位'); return; }
+          S.inviteSel[key] = 1;
+        }
+        renderGameInviteList();
+      });
+      box.appendChild(row);
+    });
+    fillImgIn(box);
+    fillImgIn(sel);
+  }
+
   /* 群公告条（FR-405）：进群聊时按 gInfo.announce 渲染，吸顶在消息区上方。
      用户点过 ✕ 之后，只有公告内容变了才重新弹 —— 靠内容散列记在本地，
      否则用户关过一次，之后改了公告永远看不到。 */
@@ -11379,6 +11502,18 @@ function closeMomentVideo(){
       }
       return;
     }
+    if(S.screen === 'gameinvite'){
+      /* 好友直邀选人屏：从牌桌进来回牌桌，从大厅进来回大厅。
+         不能落到 setTab(backTo) —— backTo 存的是屏名不是 tab key（铁律 15）。 */
+      if(S.inviteFrom === 'gameroom'){
+        goScreen('gameroom');
+        if(typeof renderGameRoom === 'function'){ try{ renderGameRoom(); }catch(e){} }
+      }else{
+        goScreen('gamehall');
+        if(typeof renderGameHall === 'function'){ try{ renderGameHall(); loadGameList(); }catch(e){} }
+      }
+      return;
+    }
     if(S.screen === 'gamehall'){
       setTab('discover');
       return;
@@ -11980,6 +12115,11 @@ function closeMomentVideo(){
     if(btnNewGroup) btnNewGroup.addEventListener('click', function(){ openGroupCreate('create'); });
     var btnCreateGroup = $('#btnCreateGroup');
     if(btnCreateGroup) btnCreateGroup.addEventListener('click', function(){ doCreateGroup(); });
+    /* p20 好友直邀：独立确认键，不复用 doCreateGroup（那个走 gMode==='invite' 群邀请） */
+    var btnGameInviteOk = $('#btnGameInviteOk');
+    if(btnGameInviteOk) btnGameInviteOk.addEventListener('click', function(){
+      if(typeof doGameInvite === 'function') doGameInvite();
+    });
     var btnGroupAdd = $('#btnGroupAdd');
     if(btnGroupAdd) btnGroupAdd.addEventListener('click', function(){ openGroupCreate('invite'); });
     var btnLeaveGroup = $('#btnLeaveGroup');
@@ -14216,6 +14356,11 @@ function closeMomentVideo(){
 
   /* FR-1004：切后台再回来，立即补拉，不等下一轮轮询 */
   document.addEventListener('visibilitychange', function(){
+    /* 牌桌在场状态（p20）：切后台尽力标记离开 / 回前台心跳恢复。
+       全站只有这一个 visibilitychange 监听器，在这里分发，不另挂（铁律 14）。 */
+    if(typeof onGameVisibility === 'function'){
+      try{ onGameVisibility(document.hidden); }catch(e){}
+    }
     /* 录音时切后台 / 来电：立刻收掉，别在后台一直录着（免得上行和麦克风被占住） */
     if(document.hidden){ if(S.rec) cancelRec(); return; }
     /* 回到前台时标题要还原成「果冻微信」：后台时它带着未读数字，
@@ -14356,7 +14501,7 @@ function closeMomentVideo(){
 
   /* ---------------- Service Worker：注册 + 新版本自动接管刷新 ---------------- */
   if('serviceWorker' in navigator){
-    var BUILD='1220.22:42';
+    var BUILD='1221.16:25';
     var hadSW = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', function(){
       if(!hadSW) return;
