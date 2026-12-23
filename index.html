@@ -1127,9 +1127,22 @@
   .gstatus{margin:8px 12px 0;text-align:center;font-size:13px;font-weight:800;background:var(--card);border:2.5px solid var(--ink);border-radius:14px;padding:8px 10px;}
   .gstatus.mine{background:var(--yellow);}
   .gstatus .sub{display:block;font-size:11px;color:var(--dim);font-weight:700;margin-top:2px;}
-  .gquick{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:8px 12px 0;}
-  .gqbtn{font-size:11.5px;font-weight:800;padding:5px 10px;border:2px solid var(--ink);border-radius:999px;background:var(--card);color:var(--ink);cursor:pointer;}
+  /* p21 局内临时聊天室：随房间解散消失，不进消息窗口 */
+  .gchat{margin:10px 12px 12px;background:var(--card);border:2.5px solid var(--ink);border-radius:16px;padding:8px;box-shadow:3px 3px 0 var(--ink);}
+  .gchat-hd{font-size:11px;font-weight:800;color:var(--dim);padding:0 2px 6px;}
+  .gchat-list{max-height:104px;overflow-y:auto;padding:4px 2px;border-top:1px dashed var(--dim);border-bottom:1px dashed var(--dim);}
+  .gchat-empty{font-size:11px;color:var(--dim);text-align:center;padding:8px 0;}
+  .gchat-msg{font-size:12px;line-height:1.5;padding:2px 2px;word-break:break-word;}
+  .gchat-msg.me .gchat-nm{color:var(--pink);}
+  .gchat-nm{font-weight:800;color:var(--dim);}
+  .gchat-quick{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding:7px 0 6px;}
+  .gqbtn{font-size:11.5px;font-weight:800;padding:5px 10px;border:2px solid var(--ink);border-radius:999px;background:var(--soft);color:var(--ink);cursor:pointer;}
   .gqbtn:active{transform:scale(.94);}
+  .gchat-input{display:flex;gap:6px;}
+  .gchat-ipt{flex:1;min-width:0;border:2px solid var(--ink);border-radius:10px;padding:6px 8px;font-family:inherit;font-size:12px;background:var(--bg);color:var(--ink);outline:none;}
+  .gchat-send{border:2px solid var(--ink);border-radius:10px;background:var(--lime);color:var(--ink);font-family:inherit;font-size:12px;font-weight:800;padding:6px 12px;cursor:pointer;}
+  .gfinalboard{margin:10px 12px 0;background:var(--card);border:2.5px solid var(--ink);border-radius:16px;padding:8px 0 10px;}
+  .gfinal-hd{text-align:center;font-size:11.5px;font-weight:800;color:var(--dim);padding-bottom:4px;}
   /* 五子棋 */
   .gobanwrap{display:flex;justify-content:center;padding:10px 10px 4px;}
   .goban{width:min(94vw,380px);aspect-ratio:1/1;display:grid;grid-template-columns:repeat(15,1fr);grid-template-rows:repeat(15,1fr);background:linear-gradient(145deg,#ffe0b2,#f5c47f);border:3px solid var(--ink);border-radius:14px;box-shadow:5px 5px 0 var(--ink);padding:5px;}
@@ -1139,7 +1152,9 @@
   .gstone{position:relative;z-index:1;width:80%;height:80%;border-radius:50%;box-shadow:1px 2px 0 rgba(0,0,0,.3),inset -2px -2px 3px rgba(0,0,0,.25),inset 2px 2px 3px rgba(255,255,255,.35);}
   .gstone.b{background:radial-gradient(circle at 35% 30%,#5a5a66,#15151c 75%);}
   .gstone.w{background:radial-gradient(circle at 35% 30%,#ffffff,#d8d4e6 78%);}
-  .gocell.last .gstone{outline:2px solid var(--pink);outline-offset:1px;}
+  .gocell.win .gstone{outline:3px solid #f59f00;outline-offset:1px;}
+  .gocell.last .gstone{outline:3px solid #e5484d;outline-offset:2px;}
+  .glast-dot{position:absolute;z-index:2;top:3px;right:3px;width:24%;height:24%;border-radius:50%;background:#e5484d;border:1.5px solid #fff;box-shadow:0 1px 2px rgba(0,0,0,.3);}
   .gplayers{display:flex;justify-content:space-between;gap:8px;padding:6px 14px 0;}
   .gplayer{display:flex;align-items:center;gap:6px;background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:4px 8px;font-size:12px;font-weight:800;max-width:48%;min-width:0;}
   .gplayer.turn{background:var(--yellow);}
@@ -1147,15 +1162,17 @@
   .gplayer .pdot.b{background:#222;}
   .gplayer .pdot.w{background:#fff;}
   .gplayer .pnm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  /* 象棋 */
+  /* 象棋：9 竖线 × 10 横线，棋子落在交点（SVG 底线 + 绝对定位 .chcell） */
   .chwrap{display:flex;justify-content:center;padding:8px 8px 4px;}
-  .chboard{width:min(94vw,380px);display:grid;grid-template-columns:repeat(9,1fr);background:#f7d9a8;border:3px solid var(--ink);border-radius:12px;overflow:hidden;box-shadow:5px 5px 0 var(--ink);}
-  .chcell{position:relative;aspect-ratio:1/1.08;display:flex;align-items:center;justify-content:center;cursor:pointer;border:0.5px solid #b98b55aa;}
-  .chcell.sel{background:#ffe06688;}
-  .chcell.mv::before{content:'';position:absolute;width:26%;height:26%;border-radius:50%;background:#2e9e5b;opacity:.78;}
-  .chcell.cap::before{content:'';position:absolute;inset:9%;border:3px solid #e5484d;border-radius:50%;opacity:.78;width:auto;height:auto;background:transparent;box-sizing:border-box;}
-  .chcell.last{background:#ffd6a566;}
-  .chpiece{position:relative;z-index:1;font-family:'ZCOOL KuaiLe','PingFang SC',serif;font-size:19px;font-weight:800;width:82%;height:82%;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fff7e6;border:2px solid currentColor;box-shadow:1px 2px 0 rgba(0,0,0,.25);line-height:1;}
+  .chboard{position:relative;width:min(94vw,380px);aspect-ratio:8/9.85;background:#f7d9a8;border:3px solid var(--ink);border-radius:12px;overflow:hidden;box-shadow:5px 5px 0 var(--ink);}
+  .chsvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+  .chriver{position:absolute;transform:translate(-50%,-50%);font-family:'ZCOOL KuaiLe','PingFang SC',serif;font-size:14px;font-weight:800;color:#8a5a2b;letter-spacing:2px;pointer-events:none;z-index:0;}
+  .chcell{position:absolute;transform:translate(-50%,-50%);width:11.4%;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:50%;z-index:1;}
+  .chcell.sel{background:#ffe06699;box-shadow:0 0 0 2px #e67700;}
+  .chcell.mv::before{content:'';position:absolute;width:28%;height:28%;border-radius:50%;background:#2e9e5b;opacity:.85;z-index:2;}
+  .chcell.cap::before{content:'';position:absolute;inset:-2%;border:3px solid #e5484d;border-radius:50%;opacity:.85;box-sizing:border-box;z-index:2;}
+  .chcell.last{box-shadow:0 0 0 3px #e5484d inset;}
+  .chpiece{position:relative;z-index:1;font-family:'ZCOOL KuaiLe','PingFang SC',serif;font-size:17px;font-weight:800;width:96%;height:96%;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fff7e6;border:2px solid currentColor;box-shadow:1px 2px 0 rgba(0,0,0,.25);line-height:1;}
   .chpiece.r{color:#d6336c;}
   .chpiece.b{color:#2b2b3a;background:#f1ecdf;}
   /* 斗地主 */
@@ -1219,7 +1236,7 @@
 <script>
 /* 构建号注入到 JS 里：关于页和「检查更新」要读它。
    只写在 HTML 文本里的话，JS 侧读不到，只能显示 dev。 */
-window.__BUILD = '1221.16:25';
+window.__BUILD = '1223.11:56';
 try{
   var t = localStorage.getItem('jw_theme') || 'auto';
   if(t === 'dark' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)){
@@ -1257,7 +1274,7 @@ try{
             <button class="lbtn dim" id="btnLogin" type="button"><span>进入果冻微信</span></button>
             <div class="lhint" id="lHint">第一次来请先切到「注册」<br>注册后建个房间，把 6 位码发给对方就行</div>
           </div>
-          <div class="lfoot">JELLY WECHAT · 构建 1221.16:25</div>
+          <div class="lfoot">JELLY WECHAT · 构建 1223.11:56</div>
         </div>
       </div>
     </section>
@@ -1869,7 +1886,7 @@ try{
         <div class="card">
           <div class="cell" id="setAbout"><div class="chip" style="background:var(--yellow)">💡</div><div class="nm">关于果冻微信</div><div class="chev">›</div></div>
         </div>
-        <div class="setfoot" id="setBuild">果冻微信 · 构建 1221.16:25</div>
+        <div class="setfoot" id="setBuild">果冻微信 · 构建 1223.11:56</div>
       </div>
     </section>
 
@@ -2091,7 +2108,7 @@ try{
         </div>
         <div class="card"><div class="cell" id="cellSettings"><div class="chip" style="background:var(--purple)">⚙️</div><div class="nm">设置</div><div class="chev">›</div></div></div>
         <div class="card"><div class="cell" data-logout><div class="chip" style="background:#ff2e88">🚪</div><div class="nm">退出登录</div><div class="chev">›</div></div></div>
-        <div style="text-align:center;font-size:10.5px;font-weight:700;color:var(--dim);padding:16px 0 20px;letter-spacing:.5px;">果冻微信 · 构建 1221.16:25</div>
+        <div style="text-align:center;font-size:10.5px;font-weight:700;color:var(--dim);padding:16px 0 20px;letter-spacing:.5px;">果冻微信 · 构建 1223.11:56</div>
       </div>
     </section>
 
@@ -2378,6 +2395,9 @@ try{
     gpTurn: null,         /* 上次启停心跳时的 turn_seat，变化才动定时器 */
     gpNoServer: false,    /* p20 没跑时置 true（降级：不做在场状态，不反复打） */
     gpRtT: 0,             /* game_seats 变更节流（300ms） */
+    gameChat: [],         /* p21 局内临时聊天室消息（随房间解散消失，不进 messages） */
+    noGameChat: false,    /* p21 没跑时置 true（降级，不反复打） */
+    gameChatRtT: 0,       /* game_chat realtime 节流（150ms） */
     noGameInvite: false,  /* 批量邀请 RPC 不可用时降级提示 */
     inviteSel: {},        /* gameinvite 选人屏的选中集 {uid:true} */
     inviteGame: '',       /* 直邀选中的游戏 id */
@@ -3343,6 +3363,24 @@ try{
       p_room: roomId } }).catch(function(e){
         if(e && (e.status === 400 || e.status === 404)) S.gpNoServer = true;
         return null;
+      });
+  }
+  /* p21 局内临时聊天室：不进 messages 表，随房间级联删除。
+     降级只认 400/404（铁律 3），绝不因 401 关掉整局聊天。 */
+  function gameChatSend(roomId, text){
+    if(S.noGameChat) return Promise.resolve(null);
+    return api('/rest/v1/rpc/game_chat_send', { method: 'POST', body: {
+      p_room: roomId, p_text: text } }).catch(function(e){
+        if(e && (e.status === 400 || e.status === 404)) S.noGameChat = true;
+        throw e;
+      });
+  }
+  function gameChatList(roomId){
+    if(S.noGameChat) return Promise.resolve([]);
+    return api('/rest/v1/rpc/game_chat_list', { method: 'POST', body: {
+      p_room: roomId } }).catch(function(e){
+        if(e && (e.status === 400 || e.status === 404)) S.noGameChat = true;
+        return [];
       });
   }
   /* 「新的朋友」= 收到的申请（incoming_requests）+ 我发出的申请（outgoing_requests）。
@@ -11833,7 +11871,7 @@ function closeMomentVideo(){
 
   function rtOnChange(d){
     if(!d || !d.table) return;
-    if(d.table === 'game_rooms' || d.table === 'game_seats'){
+    if(d.table === 'game_rooms' || d.table === 'game_seats' || d.table === 'game_chat'){
       if(typeof gameRtChange === 'function'){ try{ gameRtChange(d); }catch(e){} }
       return;
     }
@@ -14501,7 +14539,7 @@ function closeMomentVideo(){
 
   /* ---------------- Service Worker：注册 + 新版本自动接管刷新 ---------------- */
   if('serviceWorker' in navigator){
-    var BUILD='1221.16:25';
+    var BUILD='1223.11:56';
     var hadSW = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', function(){
       if(!hadSW) return;

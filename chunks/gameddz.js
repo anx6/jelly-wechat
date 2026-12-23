@@ -265,5 +265,4 @@
       }
     }
     box.appendChild(wrap);
-    if(r.conversation_id && r.scope === 'real') renderGameQuick(box);
   }
