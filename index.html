@@ -1236,7 +1236,7 @@
 <script>
 /* 构建号注入到 JS 里：关于页和「检查更新」要读它。
    只写在 HTML 文本里的话，JS 侧读不到，只能显示 dev。 */
-window.__BUILD = '1223.12:11';
+window.__BUILD = '1223.12:21';
 try{
   var t = localStorage.getItem('jw_theme') || 'auto';
   if(t === 'dark' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches)){
@@ -1274,7 +1274,7 @@ try{
             <button class="lbtn dim" id="btnLogin" type="button"><span>进入果冻微信</span></button>
             <div class="lhint" id="lHint">第一次来请先切到「注册」<br>注册后建个房间，把 6 位码发给对方就行</div>
           </div>
-          <div class="lfoot">JELLY WECHAT · 构建 1223.12:11</div>
+          <div class="lfoot">JELLY WECHAT · 构建 1223.12:21</div>
         </div>
       </div>
     </section>
@@ -1886,7 +1886,7 @@ try{
         <div class="card">
           <div class="cell" id="setAbout"><div class="chip" style="background:var(--yellow)">💡</div><div class="nm">关于果冻微信</div><div class="chev">›</div></div>
         </div>
-        <div class="setfoot" id="setBuild">果冻微信 · 构建 1223.12:11</div>
+        <div class="setfoot" id="setBuild">果冻微信 · 构建 1223.12:21</div>
       </div>
     </section>
 
@@ -2108,7 +2108,7 @@ try{
         </div>
         <div class="card"><div class="cell" id="cellSettings"><div class="chip" style="background:var(--purple)">⚙️</div><div class="nm">设置</div><div class="chev">›</div></div></div>
         <div class="card"><div class="cell" data-logout><div class="chip" style="background:#ff2e88">🚪</div><div class="nm">退出登录</div><div class="chev">›</div></div></div>
-        <div style="text-align:center;font-size:10.5px;font-weight:700;color:var(--dim);padding:16px 0 20px;letter-spacing:.5px;">果冻微信 · 构建 1223.12:11</div>
+        <div style="text-align:center;font-size:10.5px;font-weight:700;color:var(--dim);padding:16px 0 20px;letter-spacing:.5px;">果冻微信 · 构建 1223.12:21</div>
       </div>
     </section>
 
@@ -2370,8 +2370,7 @@ try{
     /* ---- P6 交互体验优化（FR-1101~1122）---- */
     histDepth: 0,         /* 我们自己压进浏览器历史栈的层数（FR-1101 返回手势） */
     histPopping: false,   /* popstate 守卫：应用内返回主动 history.back() 时，popstate 到达后不再触发第二次 back() */
-    histIgnore: 0,        /* 未消费的「自己发起的 history.back()」计数：closeSheet→setTimeout(fn) 竞态下，
-                             back() 可能先吃掉 histPopping，随后 popstate 到达时靠它吃掉，避免连跳两层 */
+    backSkipPopHist: false, /* 系统返回手势已消费历史：让紧随的 back() 跳过 popHist，用完即清 */
     reedit: null,         /* FR-1105 最近一次撤回的自己的文字消息 { cid, text, at } */
     reply: null,          /* FR-1104 当前引用回复目标 { mid, name, x } */
     react: {},            /* FR-1109 表情回应：cid -> { mid: [ {u:uid, e:emo} ] }（p13 起走服务端，多端一致） */
@@ -11377,8 +11376,7 @@ function closeMomentVideo(){
     if(S.histDepth <= 0) return;
     S.histDepth--;
     S.histPopping = true;
-    S.histIgnore++;
-    try{ history.back(); }catch(e){ S.histPopping = false; S.histIgnore--; }
+    try{ history.back(); }catch(e){ S.histPopping = false; }
   }
   /* 弹层（长按菜单/确认框/表情回应条）也占一层历史：打开时压入，
      系统返回手势第一滑先关弹层；手动关闭时用 popHist 消费掉这一层。 */
@@ -11395,12 +11393,10 @@ function closeMomentVideo(){
     else { popHist(); f(); }  /* 手动路径：消费历史 + 确保弹层真的关掉（back() 进来时还没关） */
   }
   window.addEventListener('popstate', function(){
-    /* histPopping=true 说明这层是我们自己的返回按钮消费的，UI 已经切完，忽略 */
-    if(S.histPopping){ S.histPopping = false; if(S.histIgnore > 0) S.histIgnore--; return; }
-    /* 竞态兜底：closeSheet 的 clearOvl→popHist 之后，菜单项 setTimeout(fn) 里的 back()
-       可能先消费掉 histPopping，这个 popstate 仍是那次 history.back() 的回执，必须吃掉，
-       否则会再触发一次 back() 连跳两层（弹层上点「返回上一页」偶发直接退回发现页） */
-    if(S.histIgnore > 0){ S.histIgnore--; return; }
+    /* histPopping=true 说明这层是我们自己的返回按钮消费的，UI 已经切完，忽略。
+       back() 不提前清它，所以 closeSheet→setTimeout(fn) 的竞态下这个回执仍会被吃掉，
+       不会连跳两层（弹层上点「返回上一页」偶发直接退回发现页） */
+    if(S.histPopping){ S.histPopping = false; return; }
     if(!S.sess || !S.booted) return;
     /* 弹层还开着：这一滑只关弹层，不退子屏（FR-1101 序号25） */
     if(S.ovlClose){
@@ -11412,7 +11408,7 @@ function closeMomentVideo(){
     }
     if(S.histDepth <= 0) return;
     /* 系统返回手势：历史已经被系统消费掉一层，让 back() 跳过 popHist（否则会连退两层） */
-    S.histPopping = true;
+    S.backSkipPopHist = true;
     S.histDepth--;
     back();
   });
@@ -11525,7 +11521,10 @@ function closeMomentVideo(){
     if(S.ovlClose){ clearOvl(); return; }
     /* FR-1101：消费掉一层我们自己压的历史（系统手势进来时已消费，跳过）。
        放在最前面：后面的分支无论走哪条返回路径，层数都要对齐。 */
-    if(S.histPopping){ S.histPopping = false; }
+    /* 不提前清 S.histPopping：它要留给随后的 popstate 吃掉，
+       否则弹层菜单项的 back() 与 popstate 会连跳两层 */
+    if(S.histPopping){ /* 等 popstate 回执 */ }
+    else if(S.backSkipPopHist){ S.backSkipPopHist = false; }
     else { popHist(); }
     /* FR-1102：这一轮后续的 goScreen 都按「返回」方向滑 */
     navDir = 'back';
@@ -14546,7 +14545,7 @@ function closeMomentVideo(){
 
   /* ---------------- Service Worker：注册 + 新版本自动接管刷新 ---------------- */
   if('serviceWorker' in navigator){
-    var BUILD='1223.12:11';
+    var BUILD='1223.12:21';
     var hadSW = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', function(){
       if(!hadSW) return;
